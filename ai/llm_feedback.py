@@ -13,15 +13,39 @@ Description:
 """
 
 import json
+import logging
 import os
 from collections import Counter
 
+import httpx
 from dotenv import load_dotenv
 from google import genai
+from google.genai import errors
+
+from ai.fallback_feedback import generate_fallback_feedback
 
 load_dotenv()
+logger = logging.getLogger(__name__)
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+
+def request_gemini(prompt):
+    """
+    Send a prompt to Gemini and return the raw response text.
+
+    Args:
+        prompt (str): The prompt sent to Gemini.
+
+    Returns:
+        str: The raw response text returned by Gemini.
+    """
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    response = client.models.generate_content(
+        model="gemini-3.5-flash",
+        contents=prompt,
+        config={"response_mime_type": "application/json"},
+    )
+
+    return response.text
 
 
 def generate_feedback(user_code, analysis_results):
@@ -86,18 +110,40 @@ def generate_feedback(user_code, analysis_results):
 
     Do not include Markdown formatting or additional text.
     """
+    try:
+        raw_response = request_gemini(prompt)
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash",
-        contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
+        # check whether the response is a non-empty string
+        if not isinstance(raw_response, str) or not raw_response.strip():
+            raise ValueError("Gemini returned an empty or unusable response")
 
-    llm_feedback = json.loads(response.text)
-    if validate_feedback(analysis_results, llm_feedback):
-        return llm_feedback
-    else:
-        raise ValueError("Gemini returned invalid feedback")
+        # deserialize the JSON response
+        llm_feedback = json.loads(raw_response)
+
+        # validate the feedback
+        if validate_feedback(analysis_results, llm_feedback):
+            return llm_feedback
+        else:
+            raise ValueError("Gemini returned invalid feedback")
+
+    except errors.APIError as error:
+        logger.warning("Gemini API request failed: %s", type(error).__name__)
+
+    except httpx.RequestError as error:
+        logger.warning("Gemini network request failed: %s", type(error).__name__)
+
+    except KeyError as error:
+        logger.warning("Missing Gemini API configuration: %s", type(error).__name__)
+
+    except json.JSONDecodeError as error:
+        logger.warning("Gemini returned malformed JSON: %s", type(error).__name__)
+
+    except ValueError as error:
+        logger.warning(
+            "Gemini returned invalid or unusable feedback: %s", type(error).__name__
+        )
+
+    return generate_fallback_feedback(analysis_results)
 
 
 def validate_feedback(analysis_results, feedback):
