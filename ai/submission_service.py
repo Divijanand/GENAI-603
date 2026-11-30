@@ -1,23 +1,25 @@
 """
 Filename: submission_service.py
 Author: Ayra Babar
-Date: 2026-11-20
-Version: 1.0
+Date: 2026-11-30
+Version: 2.0
 
 Description:
-    Coordinates static analysis, finding conversion, and mistake tracking for
-    student code submissions.
-
+    Coordinates static analysis, finding conversion, mistake tracking,
+    AI feedback generation, and progressive hint requests for student
+    code submissions.
 """
 
 from ai.code_mentor_pipeline import analyze_code
+from ai.fallback_feedback import generate_fallback_feedback
 from ai.finding_adapter import convert_to_findings
+from ai.llm_feedback import generate_feedback
 from ai.progressive_hints import select_hint
 
 
 def process_submission(user_id, session_id, user_code, tracker):
     """
-    Analyze submitted Python code and record its findings.
+    Analyze submitted Python code, track mistakes, and generate feedback.
 
     Args:
         user_id (str): The student submitting code.
@@ -26,20 +28,74 @@ def process_submission(user_id, session_id, user_code, tracker):
         tracker (MistakeTracker): The tracker instance to use.
 
     Returns:
-        dict: Analysis results, findings, and submission outcome.
+        dict: Analysis results, findings, submission outcome,
+              and feedback associated with tracked mistakes.
     """
 
-    user_issues = analyze_code(user_code)
-    findings = convert_to_findings(user_issues)
+    # Analyze code and record findings in the database.
+    analysis = analyze_code(user_code)
+    findings = convert_to_findings(analysis)
     result = tracker.submit_attempt(session_id, user_id, user_code, findings)
 
-    submission_details = {
-        "analysis": user_issues,
+    # Map fingerprints to original diagnostic dictionaries.
+    unique = {}
+
+    for issue in analysis["issues"]:
+        for finding in convert_to_findings({"issues": [issue]}):
+            if finding.fingerprint not in unique:
+                unique[finding.fingerprint] = issue
+
+    # Keep one Finding object per tracked fingerprint.
+    selected = {}
+
+    for finding in findings:
+        if finding.fingerprint not in selected:
+            selected[finding.fingerprint] = finding
+
+    # Keep only diagnostics represented by tracked findings.
+    filtered_issues = []
+
+    for fingerprint in selected:
+        filtered_issues.append(unique[fingerprint])
+
+    filtered = {"issues": filtered_issues}
+
+    # Generate feedback only when detected issues exist.
+    if selected:
+        feedback = generate_feedback(user_code, filtered)
+    else:
+        feedback = {"feedback": []}
+
+    # Match generated feedback to database issue IDs.
+    entries = {}
+
+    for fp, finding in selected.items():
+        matches = []
+
+        for item in feedback["feedback"]:
+            if item["rule"] == finding.rule_key and item["symbol"] == finding.symbol:
+                matches.append(item)
+
+        # Use fallback feedback if the match is missing or ambiguous.
+        if len(matches) == 1:
+            entry = matches[0]
+        else:
+            fallback = generate_fallback_feedback({"issues": [unique[fp]]})
+            entry = fallback["feedback"][0]
+
+        # Retrieve the stored mistake from the database.
+        stored = tracker.repo.find_issue(session_id, fp)
+
+        # Associate the feedback with its database issue ID.
+        entries[stored["id"]] = entry
+
+    return {
+        "analysis": analysis,
         "findings": findings,
         "submission": result,
+        "feedback": {"feedback": list(entries.values())},
+        "feedback_by_issue": entries,
     }
-
-    return submission_details
 
 
 def request_hint(tracker, issue_id, feedback):
@@ -49,10 +105,46 @@ def request_hint(tracker, issue_id, feedback):
     Args:
         tracker (MistakeTracker): Database mistake tracker.
         issue_id (str): ID of the mistake requesting help.
-        feedback (dict): One validated Gemini feedback entry.
+        feedback (dict): One validated feedback entry.
 
     Returns:
         str: The hint corresponding to the updated level.
     """
-    hint_level = tracker.next_hint_level(issue_id)
-    return select_hint(feedback, hint_level)
+
+    level = tracker.next_hint_level(issue_id)
+    return select_hint(feedback, level)
+
+
+def request_session_hint(tracker, user_id, session_id, issue_id, submission_details):
+    """
+    Verify session ownership and issue status before returning a hint.
+
+    Args:
+        tracker (MistakeTracker): Database mistake tracker.
+        user_id (str): The student requesting a hint.
+        session_id (str): The student's coding session.
+        issue_id (str): The tracked mistake requesting help.
+        submission_details (dict): Current submission results.
+
+    Returns:
+        str: The next progressive hint.
+    """
+
+    # Verify that the session belongs to the requesting student.
+    if tracker.repo.session_owner(session_id) != user_id:
+        raise PermissionError("Session does not belong to user")
+
+    # Retrieve the IDs of all open mistakes in the session.
+    open_issue_ids = set()
+
+    for row in tracker.repo.open_issues(session_id):
+        open_issue_ids.add(row["id"])
+
+    # Prevent hint requests for unrelated or resolved mistakes.
+    if issue_id not in open_issue_ids:
+        raise ValueError("Issue is not open in this session")
+
+    # Retrieve the feedback associated with the requested mistake.
+    feedback = submission_details["feedback_by_issue"][issue_id]
+
+    return request_hint(tracker, issue_id, feedback)
