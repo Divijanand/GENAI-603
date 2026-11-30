@@ -31,9 +31,11 @@ for failure in [
 ]:
     with patch("ai.llm_feedback.request_gemini", side_effect=failure):
         assert generate_feedback(code, analysis) == expected
+
 for raw in [None, "", "  ", "not JSON", "{}", '{"feedback": []}']:
     with patch("ai.llm_feedback.request_gemini", return_value=raw):
         assert generate_feedback(code, analysis) == expected
+
 valid = generate_fallback_feedback(analysis)
 valid["feedback"][0]["explanation"] = "Simulated valid AI explanation"
 with patch("ai.llm_feedback.request_gemini", return_value=json.dumps(valid)):
