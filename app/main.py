@@ -3,7 +3,8 @@
 Beginners paste Python here. ai/submission_service.py analyzes it with AST and
 Ruff, records each mistake with the tracker (repeats are not counted as new
 mistakes) and prepares an explanation and three progressive hints per mistake.
-Without a GEMINI_API_KEY the service uses its built-in feedback.
+Without a GEMINI_API_KEY the service uses its built-in feedback. The Practice
+and Dashboard tabs live in app/practice.py and app/dashboard.py.
 From the project root:
 
     streamlit run app/main.py
@@ -23,6 +24,8 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from ai.submission_service import process_submission, request_session_hint  # noqa: E402
+from app.dashboard import show_dashboard  # noqa: E402
+from app.practice import show_practice  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
 from database.tracker import MistakeTracker  # noqa: E402
 
@@ -131,20 +134,6 @@ def show_review(result, latest):
             st.rerun()
 
 
-def show_sidebar():
-    stats = tracker.dashboard(USER_ID)
-    st.sidebar.header("Your mistakes")
-    if not stats["top"]:
-        st.sidebar.write("Nothing tracked yet.")
-        return
-    for row in stats["top"]:
-        st.sidebar.write(f"{row['category']}: {row['mistakes']}")
-    st.sidebar.caption(
-        f"Fixed so far: {stats['resolve_rate']:.0%}. "
-        f"Average hint level: {stats['avg_hint_level']:.1f} of 3."
-    )
-
-
 st.set_page_config(page_title="CodeMentor AI")
 st.title("CodeMentor AI")
 st.write(
@@ -159,58 +148,63 @@ if "original_review" not in st.session_state:
 if "corrected_review" not in st.session_state:
     st.session_state.corrected_review = None
 
+review_tab, practice_tab, dashboard_tab = st.tabs(["Review code", "Practice", "My mistakes"])
 
-code = st.text_area(
-    "Enter your Python code below:",
-    height=300,
-    placeholder="Paste your Python code here",
-)
-
-
-if st.button("Review Code"):
-    if not code.strip():
-        st.warning("Please enter some Python code before requesting a review.")
-    else:
-        # A new first submission starts a new debugging session.
-        st.session_state.session_id = tracker.start_session(
-            USER_ID, code.strip().splitlines()[0][:60])
-        st.session_state.hints = {}
-        st.session_state.original_review = review(code)
-        # Old correction belonged to the previous submission.
-        st.session_state.corrected_review = None
-
-
-if st.session_state.original_review is not None:
-    original = st.session_state.original_review
-    # Filled after the resubmit button runs, so it knows if it is still the latest.
-    original_area = st.container()
-
-    # Don't ask for a fix until we've actually reviewed something
-    corrected_code = st.text_area(
-        "Submit corrected code:",
+with review_tab:
+    code = st.text_area(
+        "Enter your Python code below:",
         height=300,
-        placeholder="Paste your corrected Python code here",
+        placeholder="Paste your Python code here",
     )
 
-    if st.button("Resubmit Corrected Code"):
-        if not corrected_code.strip():
-            st.warning("Please enter your corrected Python code before resubmitting.")
+    if st.button("Review Code"):
+        if not code.strip():
+            st.warning("Please enter some Python code before requesting a review.")
         else:
-            # Same session, so a repeated mistake is not counted as a new one.
-            st.session_state.corrected_review = review(corrected_code)
+            # A new first submission starts a new debugging session.
+            st.session_state.session_id = tracker.start_session(
+                USER_ID, code.strip().splitlines()[0][:60])
+            st.session_state.hints = {}
+            st.session_state.original_review = review(code)
+            # Old correction belonged to the previous submission.
+            st.session_state.corrected_review = None
 
-    corrected = st.session_state.corrected_review
+    if st.session_state.original_review is not None:
+        original = st.session_state.original_review
+        # Filled after the resubmit button runs, so it knows if it is still the latest.
+        original_area = st.container()
 
-    with original_area:
-        st.subheader("Review")
-        show_review(original, latest=corrected is None)
-        st.caption("Submitted code:")
-        st.code(original["code"], language="python")
+        # Don't ask for a fix until we've actually reviewed something
+        corrected_code = st.text_area(
+            "Submit corrected code:",
+            height=300,
+            placeholder="Paste your corrected Python code here",
+        )
 
-    if corrected is not None:
-        st.subheader("Review of corrected code")
-        show_review(corrected, latest=True)
-        st.caption("Corrected code:")
-        st.code(corrected["code"], language="python")
+        if st.button("Resubmit Corrected Code"):
+            if not corrected_code.strip():
+                st.warning("Please enter your corrected Python code before resubmitting.")
+            else:
+                # Same session, so a repeated mistake is not counted as a new one.
+                st.session_state.corrected_review = review(corrected_code)
 
-show_sidebar()
+        corrected = st.session_state.corrected_review
+
+        with original_area:
+            st.subheader("Review")
+            show_review(original, latest=corrected is None)
+            st.caption("Submitted code:")
+            st.code(original["code"], language="python")
+
+        if corrected is not None:
+            st.subheader("Review of corrected code")
+            show_review(corrected, latest=True)
+            st.caption("Corrected code:")
+            st.code(corrected["code"], language="python")
+
+# Drawn after the review so both tabs include what was just submitted.
+with practice_tab:
+    show_practice(tracker, USER_ID)
+
+with dashboard_tab:
+    show_dashboard(tracker, USER_ID)

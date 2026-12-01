@@ -14,11 +14,12 @@ public-facing, run it in Docker.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -84,6 +85,12 @@ def parse_exercise(text: str, category: str) -> Exercise:
                     data["tests"], data["function_name"])
 
 
+def _env_without_secrets() -> dict[str, str]:
+    """Keep API keys out of the environment of code we did not write ourselves."""
+    secret = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|SUPABASE", re.IGNORECASE)
+    return {k: v for k, v in os.environ.items() if not secret.search(k)}
+
+
 def verify_exercise(ex: Exercise, timeout: float = 10.0) -> tuple[bool, str]:
     """Run the reference solution against its own tests. Returns (passed, output)."""
     with tempfile.TemporaryDirectory() as d:
@@ -93,11 +100,17 @@ def verify_exercise(ex: Exercise, timeout: float = 10.0) -> tuple[bool, str]:
             proc = subprocess.run(
                 [sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider",
                  "test_solution.py"],
-                cwd=d, capture_output=True, text=True, timeout=timeout,
+                cwd=d, capture_output=True, text=True, errors="replace", timeout=timeout,
+                env=_env_without_secrets(),
             )
         except subprocess.TimeoutExpired:
             return False, "timed out"
         return proc.returncode == 0, (proc.stdout + proc.stderr)[-2000:]
+
+
+def check_answer(ex: Exercise, code: str, timeout: float = 10.0) -> tuple[bool, str]:
+    """Run a student's code against the exercise tests. Same limits as verification."""
+    return verify_exercise(replace(ex, reference_solution=code), timeout)
 
 
 def generate_exercise(llm: LLM, category: str, context: str = "",

@@ -1,4 +1,6 @@
-"""Drives the Streamlit page headlessly: review, hints, resubmit. No Gemini call."""
+"""Drives the Streamlit page headlessly: review, hints, resubmit, practice and
+dashboard. No Gemini call."""
+import json
 from pathlib import Path
 
 import pytest
@@ -6,6 +8,8 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import ai.llm_feedback
+from app import practice
+from tests.test_exercises import BROKEN, GOOD
 
 APP = str(Path(__file__).resolve().parent.parent / "app" / "main.py")
 BAD = "import os\nx = 10\nprint(unknown_variable)\n"
@@ -39,6 +43,10 @@ def resubmit(at, code):
     click(at, "Resubmit Corrected Code")
 
 
+def hint_texts(at):
+    return [i.value for i in at.info if i.value.startswith("Hint ")]
+
+
 def captions(at):
     return [c.value for c in at.caption]
 
@@ -56,7 +64,7 @@ def test_hints_escalate_and_stop_at_three(app):
     click(app, "Get a hint")
     click(app, "Get another hint")
     click(app, "Get another hint")
-    hints = [i.value for i in app.info]
+    hints = hint_texts(app)
     assert [h.split(":")[0] for h in hints] == ["Hint 1", "Hint 2", "Hint 3"]
     assert len(set(hints)) == 3
     assert not [b for b in app.button if "hint" in b.label]
@@ -71,7 +79,7 @@ def test_resubmit_does_not_recount_and_old_buttons_go_away(app):
     # Only the latest review (one open mistake) offers a hint.
     assert len([b for b in app.button if "hint" in b.label]) == 1
     click(app, "Get a hint")
-    assert len(app.info) == 1
+    assert len(hint_texts(app)) == 1
 
 
 def test_clean_code_and_syntax_error(app):
@@ -80,3 +88,55 @@ def test_clean_code_and_syntax_error(app):
     submit(app, "def add(a, b:\n    return a + b\n")
     assert any("was never closed" in e.value for e in app.error)
     assert any("missing its closing partner" in m.value for m in app.markdown)
+
+
+def metrics(at):
+    return {m.label: m.value for m in at.metric}
+
+
+def test_dashboard_counts_each_mistake_once(app):
+    assert not app.metric
+    submit(app, BAD)
+    total = len(app.error)
+    assert metrics(app)["Mistakes tracked"] == str(total)
+    resubmit(app, PARTLY_FIXED)
+    assert metrics(app)["Mistakes tracked"] == str(total)
+    assert metrics(app)["Fixed"] == f"{(total - 1) / total:.0%}"
+
+
+def test_practice_needs_a_key(app):
+    [button] = [b for b in app.button if b.label == "New exercise"]
+    assert button.disabled
+    assert any("GEMINI_API_KEY" in i.value for i in app.info)
+
+
+def test_practice_generates_and_checks_an_exercise(app, monkeypatch):
+    prompts = []
+
+    def fake_gemini(prompt):
+        prompts.append(prompt)
+        return json.dumps(GOOD)
+
+    monkeypatch.setattr(practice, "request_gemini", fake_gemini)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    app.run()
+    assert not prompts  # opening the page never calls the model
+    click(app, "New exercise")
+    assert len(prompts) == 1
+    assert any(m.value == GOOD["prompt"] for m in app.markdown)
+
+    app.text_area[-1].set_value(BROKEN["reference_solution"]).run()
+    click(app, "Check my solution")
+    assert any("Not all tests passed" in e.value for e in app.error)
+    app.text_area[-1].set_value(GOOD["reference_solution"]).run()
+    click(app, "Check my solution")
+    assert any(s.value == "All tests passed." for s in app.success)
+    assert len(prompts) == 1  # checking an answer is free
+
+
+def test_practice_reports_a_failed_request(app, monkeypatch):
+    monkeypatch.setattr(practice, "request_gemini", lambda prompt: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    app.run()
+    click(app, "New exercise")
+    assert any("Could not make an exercise" in e.value for e in app.error)
