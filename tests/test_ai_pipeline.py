@@ -1,86 +1,49 @@
+"""Analysis pipeline and feedback validation. No Gemini call is made."""
 from copy import deepcopy
-from pprint import pprint
 
 from ai.code_mentor_pipeline import analyze_code
-from ai.llm_feedback import generate_feedback, validate_feedback
+from ai.fallback_feedback import generate_fallback_feedback
+from ai.llm_feedback import validate_feedback
 
-sample_code = """
+SAMPLE = """
 import math
 import os
 
 print(unknown_variable)
 """
 
-results = analyze_code(sample_code)
-pprint("------static analysis findings------")
-pprint(results)
-pprint("------------------------------------")
 
-feedback = generate_feedback(sample_code, results)
-pprint("------llm analysis findings------")
-pprint(feedback)
-pprint("---------------------------------")
-
-"""
-for reference: what the llm feedback could look like
-
-feedback = {
-    "feedback": [
-        {
-            "explanation": "You imported the `math` module into your "
-            "program, but you haven't actually used any "
-            "functions or constants from it.",
-            "hint": "If you aren't doing any mathematical calculations that "
-            "require the `math` library, you can safely remove the "
-            "`import math` line.",
-            "rule": "F401",
-        },
-        {
-            "explanation": "You imported the `os` module, but it is not "
-            "being used anywhere in your code.",
-            "hint": "If your program doesn't need to interact with the "
-            "operating system, you can remove the `import os` line "
-            "to keep your code clean.",
-            "rule": "F401",
-        },
-        {
-            "explanation": "You are telling Python to print "
-            "`unknown_variable`, but Python doesn't know "
-            "what that is because it hasn't been created or "
-            "assigned a value yet.",
-            "hint": "Before using a variable in a `print()` statement, make "
-            "sure to define it first by assigning a value to it "
-            "(for example: `unknown_variable = ...`).",
-            "rule": "F821",
-        },
-    ]
-}
-"""
-
-feedback2 = deepcopy(feedback)
-feedback2["feedback"][0].pop("hint")
-
-feedback3 = deepcopy(feedback)
-feedback3["feedback"][0]["rule"] = "F999"
-
-feedback4 = deepcopy(feedback)
-feedback4["feedback"].append(deepcopy(feedback4["feedback"][0]))
-
-feedback5 = deepcopy(feedback)
-feedback5["feedback"][0].update(explanation="")
-
-pprint("-------feedback validation-------")
-pprint(f"Correct Feedback Validation: {validate_feedback(results, feedback)}")
-pprint(f"Missing 'hint': {validate_feedback(results, feedback2)}")
-pprint(f"Incorrect rule code: {validate_feedback(results, feedback3)}")
-pprint(f"Duplicate Feedback entry: {validate_feedback(results, feedback4)}")
-pprint(f"Empty explanation: {validate_feedback(results, feedback5)}")
+def sample():
+    results = analyze_code(SAMPLE)
+    return results, generate_fallback_feedback(results)
 
 
-sample_code2 = """
-import math
-print(unknown_variable)
-"""
+def test_static_analysis_reports_unused_imports_and_undefined_name():
+    results, _ = sample()
+    rules = [issue["type"] for issue in results["issues"]]
+    assert rules.count("F401") == 2
+    assert "F821" in rules
 
-results = analyze_code(sample_code2)
-pprint(results)
+
+def test_well_formed_feedback_is_accepted():
+    results, feedback = sample()
+    assert validate_feedback(results, feedback)
+
+
+def test_malformed_feedback_is_rejected():
+    results, feedback = sample()
+
+    missing_hints = deepcopy(feedback)
+    missing_hints["feedback"][0].pop("hints")
+
+    wrong_rule = deepcopy(feedback)
+    wrong_rule["feedback"][0]["rule"] = "F999"
+
+    duplicate = deepcopy(feedback)
+    duplicate["feedback"].append(deepcopy(duplicate["feedback"][0]))
+
+    empty_explanation = deepcopy(feedback)
+    empty_explanation["feedback"][0]["explanation"] = ""
+
+    for bad in (missing_hints, wrong_rule, duplicate, empty_explanation):
+        assert not validate_feedback(results, bad)
