@@ -2,8 +2,9 @@ import json
 
 import pytest
 
-from database.exercises import (Exercise, ExerciseError, exercise_for_user,
-                                generate_exercise, parse_exercise, verify_exercise)
+from database.exercises import (Exercise, ExerciseError, check_answer,
+                                exercise_for_user, generate_exercise,
+                                parse_exercise, verify_exercise)
 from database.tracker import Finding, MistakeTracker
 
 GOOD = {
@@ -69,3 +70,14 @@ def test_exercise_targets_users_top_mistake_and_is_stored():
     assert ex.category == "index_bounds"
     stored = t.repo.user_exercises("u1")
     assert len(stored) == 1 and stored[0]["verified"] == 1
+
+
+def test_check_answer_runs_student_code_without_secrets(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
+    ex = parse_exercise(json.dumps(GOOD), "edge_case")
+    assert check_answer(ex, GOOD["reference_solution"])[0]
+    assert not check_answer(ex, BROKEN["reference_solution"])[0]
+    leaks = ("import os" + chr(10) +
+             "assert 'GEMINI_API_KEY' not in os.environ" + chr(10))
+    assert check_answer(ex, leaks + GOOD["reference_solution"])[0]
+    assert ex.reference_solution == GOOD["reference_solution"]  # left unchanged
