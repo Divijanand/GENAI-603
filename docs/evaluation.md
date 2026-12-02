@@ -10,7 +10,8 @@ python benchmarks/simulated_learners.py --students 30
 python benchmarks/simulated_learners.py --seed-demo codementor.db   # demo history for the app
 ```
 
-Run on 2026-12-01 with `gemini-3.5-flash` at temperature 0.
+Run on 2026-12-01 with `gemini-3.5-flash` at temperature 0. Numbers below are from the
+run after the Ruff rules were fixed to `E4,E7,E9,F` (see the end of section 3).
 
 ## 1. QuixBugs: a program with one real bug (40 programs)
 
@@ -20,14 +21,14 @@ version passes (40 of 40). Then, for each buggy program:
 
 | | Result |
 |---|---|
-| **CodeMentor today (AST + Ruff)** flagged anything | 6 of 40 (15%) |
-| ...with a finding on the buggy line | 2 of 40 (5%), both style rules landing on that line by chance, not the real bug |
-| ...noise: findings on the *corrected* program | 6 of 40 (15%) |
+| **CodeMentor today (AST + Ruff)** flagged anything | 1 of 40 (2%) |
+| ...with a finding on the buggy line | 0 of 40 |
+| ...noise: findings on the *corrected* program | 1 of 40 (2%), a star-import warning |
 
 | **Baseline: Gemini asked for three tiered hints from the code alone** | Points to the bug | Gives away the exact fix |
 |---|---|---|
-| Hint 1 (nudge) | 6 of 40 (15%) | 0 of 40 |
-| Hint 2 (likely cause) | 40 of 40 (100%) | 3 of 40 (8%) |
+| Hint 1 (nudge) | 5 of 40 (12%) | 0 of 40 |
+| Hint 2 (likely cause) | 40 of 40 (100%) | 1 of 40 (2%) |
 | Hint 3 (steps) | 40 of 40 (100%) | 39 of 40 (98%) |
 
 What this shows:
@@ -51,7 +52,7 @@ Targeting is judged by a second Gemini call, so it is a rough check, not ground 
 The categories overlap (a "logic" exercise can also be an "edge case" exercise), which
 likely explains some misses.
 
-## 3. Simulated learners (30 students, 240 sessions, 636 submissions)
+## 3. Simulated learners (30 students, 240 sessions, 654 submissions)
 
 **These are simulated learners, not a user study.** No real students took part. Each
 simulated student has a hidden weakness, a skill level and a taste for hints, and
@@ -60,18 +61,20 @@ feedback), so we know what the tracker *should* report. Seed 603.
 
 | Check | Result |
 |---|---|
-| Repeated mistakes are never counted as new (vs an independent record) | 636 of 636 submissions |
-| Hint level equals hints asked, capped at 3 | 334 of 334 mistakes |
-| Fully fixed sessions end with nothing open | 232 of 232 |
-| Top mistake type is the student's hidden weakness | 26 of 30 (87%) |
-| ...hidden weakness within the top two | 28 of 30 (93%) |
-| Tracked mistakes equal injected mistakes in a session | 168 of 240 (70%) |
+| Repeated mistakes are never counted as new (vs an independent record) | 654 of 654 submissions |
+| Hint level equals hints asked, capped at 3 | 264 of 264 mistakes |
+| Fully fixed sessions end with nothing open | 228 of 228 |
+| Top mistake type is the student's hidden weakness | 28 of 30 (93%) |
+| ...hidden weakness within the top two | 30 of 30 (100%) |
+| Tracked mistakes equal injected mistakes in a session | 240 of 240 (100%) |
 
-The 70% is one cause. Name, syntax and indentation mistakes were tracked exactly
-(73, 52 and 65 injected, the same number tracked), but every unused import is tracked twice
-(unused import plus unsorted imports, 144 tracked for 72 injected). That inflates style
-counts, which is how the top mistake type was wrong for some students. Fix: choose
-the Ruff rules explicitly in `ai/code_mentor_pipeline.py` instead of using its defaults.
+**A bug this evaluation found, now fixed.** The first run tracked 70% of sessions correctly.
+Ruff 0.17 reports unsorted imports by default, so every unused import was tracked twice
+(unused import plus unsorted imports: 144 tracked for 72 injected). That inflated style
+counts, and the top mistake type was right for only 26 of 30 students (87%) instead of the
+28 above. `ai/code_mentor_pipeline.py` now fixes the rules to `E4,E7,E9,F` and ignores
+personal Ruff config, so every machine reports the same problems. The same change cut
+QuixBugs static noise from 6 programs to 1.
 
 ## Limits to state in the report
 - Simulated learners test the tracking logic, not whether real students learn.

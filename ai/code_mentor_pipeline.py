@@ -18,6 +18,12 @@ import sys
 
 from database.taxonomy import categorize
 
+# Ruff's default rule set changes between versions (0.17 added import sorting,
+# upgrade and simplification rules), and personal config files change it too.
+# Fix the rules so every machine reports the same beginner-relevant problems:
+# E4/E7/E9 (imports, statements, syntax) and F (pyflakes: unused or undefined names).
+RUFF_RULES = "E4,E7,E9,F"
+
 
 def ast_analysis(user_code):
     """
@@ -95,7 +101,8 @@ def ruff_analysis(user_code):
     # run Ruff as a subprocess and send the submitted code through stdin.
     # this avoids creating a temporary Python file for each submission.
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "-", "--output-format", "json"],
+        [sys.executable, "-m", "ruff", "check", "-", "--isolated", "--select", RUFF_RULES,
+         "--output-format", "json"],
         check=False,
         input=user_code,
         capture_output=True,
