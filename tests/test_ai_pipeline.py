@@ -25,6 +25,17 @@ def test_static_analysis_reports_unused_imports_and_undefined_name():
     assert "F821" in rules
 
 
+def test_one_unused_import_is_one_finding():
+    # Ruff 0.17 also reports unsorted imports by default; we do not want that.
+    issues = analyze_code("import os\nprint('hi')\n")["issues"]
+    assert [i["type"] for i in issues] == ["F401"]
+
+
+def test_extra_ruff_rule_families_are_off():
+    code = "import sys\nimport os\nx = [1, 2]\nprint(sys.argv, os.name, x)\n"
+    assert analyze_code(code)["issues"] == []  # not even an import-sorting note
+
+
 def test_well_formed_feedback_is_accepted():
     results, feedback = sample()
     assert validate_feedback(results, feedback)

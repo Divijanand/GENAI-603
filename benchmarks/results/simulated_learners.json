@@ -3,34 +3,34 @@
   "summary": {
     "students": 30,
     "sessions": 240,
-    "submissions": 636,
-    "mistakes_injected": 262,
-    "mistakes_tracked": 334,
-    "dedup_correct_submissions": 636,
-    "sessions_tracked_equals_injected": 168,
+    "submissions": 654,
+    "mistakes_injected": 264,
+    "mistakes_tracked": 264,
+    "dedup_correct_submissions": 654,
+    "sessions_tracked_equals_injected": 240,
     "sessions_tracked_equals_distinct_seen": 240,
-    "top1_matches_weakness": 26,
-    "top2_contains_weakness": 28,
-    "hint_levels_correct": 334,
-    "issues": 334,
-    "fully_fixed_sessions": 232,
-    "fully_fixed_nothing_open": 232,
+    "top1_matches_weakness": 28,
+    "top2_contains_weakness": 30,
+    "hint_levels_correct": 264,
+    "issues": 264,
+    "fully_fixed_sessions": 228,
+    "fully_fixed_nothing_open": 228,
     "by_type": {
       "name": {
-        "injected": 73,
-        "tracked": 73
+        "injected": 63,
+        "tracked": 63
       },
       "style": {
-        "injected": 72,
-        "tracked": 144
+        "injected": 83,
+        "tracked": 83
       },
       "syntax": {
-        "injected": 52,
-        "tracked": 52
+        "injected": 55,
+        "tracked": 55
       },
       "indentation": {
-        "injected": 65,
-        "tracked": 65
+        "injected": 63,
+        "tracked": 63
       }
     }
   }
