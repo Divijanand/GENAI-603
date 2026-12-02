@@ -1,0 +1,93 @@
+{
+  "source_counts": {
+    "gemini": 21,
+    "fallback": 11
+  },
+  "by_source": {
+    "gemini": {
+      "entries": 21,
+      "reviewed_entries": 21,
+      "unreviewed_entries": 0,
+      "criterion_review_counts": {
+        "technical_correctness": 21,
+        "beginner_friendly_clarity": 21,
+        "relevance": 21,
+        "progressive_hint_quality": 21,
+        "educational_value": 21
+      },
+      "average_by_criterion": {
+        "technical_correctness": 4.904761904761905,
+        "beginner_friendly_clarity": 4.904761904761905,
+        "relevance": 5.0,
+        "progressive_hint_quality": 4.9523809523809526,
+        "educational_value": 4.238095238095238
+      },
+      "overall_average_score": 4.8,
+      "overall_quality_percentage": 96.0
+    },
+    "fallback": {
+      "entries": 11,
+      "reviewed_entries": 11,
+      "unreviewed_entries": 0,
+      "criterion_review_counts": {
+        "technical_correctness": 11,
+        "beginner_friendly_clarity": 11,
+        "relevance": 11,
+        "progressive_hint_quality": 11,
+        "educational_value": 11
+      },
+      "average_by_criterion": {
+        "technical_correctness": 5.0,
+        "beginner_friendly_clarity": 4.0,
+        "relevance": 4.0,
+        "progressive_hint_quality": 3.727272727272727,
+        "educational_value": 3.6363636363636362
+      },
+      "overall_average_score": 4.072727272727272,
+      "overall_quality_percentage": 81.45454545454544
+    },
+    "mocked": {
+      "entries": 0,
+      "reviewed_entries": 0,
+      "unreviewed_entries": 0,
+      "criterion_review_counts": {
+        "technical_correctness": 0,
+        "beginner_friendly_clarity": 0,
+        "relevance": 0,
+        "progressive_hint_quality": 0,
+        "educational_value": 0
+      },
+      "average_by_criterion": {
+        "technical_correctness": null,
+        "beginner_friendly_clarity": null,
+        "relevance": null,
+        "progressive_hint_quality": null,
+        "educational_value": null
+      },
+      "overall_average_score": null,
+      "overall_quality_percentage": null
+    },
+    "uncertain": {
+      "entries": 0,
+      "reviewed_entries": 0,
+      "unreviewed_entries": 0,
+      "criterion_review_counts": {
+        "technical_correctness": 0,
+        "beginner_friendly_clarity": 0,
+        "relevance": 0,
+        "progressive_hint_quality": 0,
+        "educational_value": 0
+      },
+      "average_by_criterion": {
+        "technical_correctness": null,
+        "beginner_friendly_clarity": null,
+        "relevance": null,
+        "progressive_hint_quality": null,
+        "educational_value": null
+      },
+      "overall_average_score": null,
+      "overall_quality_percentage": null
+    }
+  },
+  "method": "Scores are calculated only from manually completed 1\u20135 integer CSV values. Gemini quality is reported separately from fallback, mocked, and uncertain feedback."
+}
