@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import streamlit as st
+from google.genai import errors
 from streamlit.testing.v1 import AppTest
 
 import ai.llm_feedback
@@ -127,16 +128,68 @@ def test_practice_generates_and_checks_an_exercise(app, monkeypatch):
 
     app.text_area[-1].set_value(BROKEN["reference_solution"]).run()
     click(app, "Check my solution")
-    assert any("Not all tests passed" in e.value for e in app.error)
+    assert any(e.value.startswith("0 of 2 tests passed") for e in app.error)
+    # Half right: the friendly count says how close the student is.
+    half = "def last_item(xs):\n    return xs[-1]\n"
+    app.text_area[-1].set_value(half).run()
+    click(app, "Check my solution")
+    assert any(e.value.startswith("1 of 2 tests passed") for e in app.error)
     app.text_area[-1].set_value(GOOD["reference_solution"]).run()
     click(app, "Check my solution")
-    assert any(s.value == "All tests passed." for s in app.success)
+    assert any(s.value == "All 2 tests passed." for s in app.success)
     assert len(prompts) == 1  # checking an answer is free
 
 
-def test_practice_reports_a_failed_request(app, monkeypatch):
+def test_solution_that_cannot_run_gets_a_plain_message(app, monkeypatch):
+    monkeypatch.setattr(practice, "request_gemini", lambda prompt: json.dumps(GOOD))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    app.run()
+    click(app, "New exercise")
+    app.text_area[-1].set_value("def last_item(xs)\n    return xs[-1]\n").run()
+    click(app, "Check my solution")
+    assert any("could not run" in e.value for e in app.error)
+
+
+def details(at):
+    return [c.value for c in at.code if "Error" in c.value or "Exception" in c.value]
+
+
+def test_practice_reports_an_unusable_reply_with_details(app, monkeypatch):
     monkeypatch.setattr(practice, "request_gemini", lambda prompt: None)
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     app.run()
     click(app, "New exercise")
-    assert any("Could not make an exercise" in e.value for e in app.error)
+    assert any("no exercise passed its own tests" in e.value for e in app.error)
+    assert any("could not produce a verified exercise" in d for d in details(app))
+
+
+def test_practice_shows_gemini_errors_without_the_key(app, monkeypatch):
+    def refuse(prompt):
+        raise errors.APIError(404, {"error": {"message": "model not found for key-123",
+                                              "status": "NOT_FOUND"}})
+
+    monkeypatch.setattr(practice, "request_gemini", refuse)
+    monkeypatch.setenv("GEMINI_API_KEY", "key-123")
+    app.run()
+    click(app, "New exercise")
+    assert any("Check your key and model access" in e.value for e in app.error)
+    shown = " ".join(details(app))
+    assert "NOT_FOUND" in shown and "key-123" not in shown
+
+
+def test_busy_gemini_is_retried(app, monkeypatch):
+    calls = []
+
+    def flaky(prompt):
+        calls.append(prompt)
+        if len(calls) < 3:
+            raise errors.APIError(503, {"error": {"message": "busy", "status": "UNAVAILABLE"}})
+        return json.dumps(GOOD)
+
+    monkeypatch.setattr(practice, "request_gemini", flaky)
+    monkeypatch.setattr(practice.time, "sleep", lambda seconds: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    app.run()
+    click(app, "New exercise")
+    assert len(calls) == 3
+    assert any(m.value == GOOD["prompt"] for m in app.markdown)
