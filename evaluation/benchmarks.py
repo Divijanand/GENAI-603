@@ -1,0 +1,288 @@
+"""Independent static-analysis benchmark examples.
+
+The source strings below are static benchmark inputs. They are not executed.
+Expected findings describe the intended result, not output copied from Ruff or AST.
+"""
+
+BENCHMARKS = [
+    {
+        "id": "BENCH-001",
+        "category": "syntax",
+        "description": "Missing colon after an if statement.",
+        "code": "if True\n    print('hello')\n",
+        "expected_findings": [
+            {"rule": "syntax", "symbol": "", "category": "syntax"},
+        ],
+        "known_limitations": "Ruff syntax output is deduplicated against AST on the same line.",
+    },
+    {
+        "id": "BENCH-002",
+        "category": "indentation",
+        "description": "Unexpected indentation at the top level.",
+        "code": "  print('indented')\n",
+        "expected_findings": [
+            {"rule": "indentation", "symbol": "", "category": "indentation"},
+        ],
+        "known_limitations": "The exact indentation diagnostic text is Python-version dependent.",
+    },
+    {
+        "id": "BENCH-003",
+        "category": "name",
+        "description": "A score variable is referenced before assignment.",
+        "code": "print(score)\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "score", "category": "name"},
+        ],
+        "known_limitations": "Symbol extraction depends on the backtick-enclosed identifier.",
+    },
+    {
+        "id": "BENCH-004",
+        "category": "name",
+        "description": "An undefined function is called.",
+        "code": "answer = calculate_total(10)\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "calculate_total", "category": "name"},
+        ],
+        "known_limitations": "Function and variable use share F821 name detection.",
+    },
+    {
+        "id": "BENCH-005",
+        "category": "name",
+        "description": "A misspelled variable name is undefined.",
+        "code": "total = 10\nprint(totla)\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "totla", "category": "name"},
+        ],
+        "known_limitations": "Static analysis cannot identify the intended correct spelling.",
+    },
+    {
+        "id": "BENCH-006",
+        "category": "style",
+        "description": "An imported module is unused.",
+        "code": "import os\n",
+        "expected_findings": [
+            {"rule": "F401", "symbol": "os", "category": "style"},
+        ],
+        "known_limitations": "Ruff may also report import ordering or sorting rules.",
+    },
+    {
+        "id": "BENCH-007",
+        "category": "style",
+        "description": "A local variable is assigned but unused.",
+        "code": "def get_total():\n    temporary = 10\n    return 5\n",
+        "expected_findings": [
+            {"rule": "F841", "symbol": "temporary", "category": "style"},
+        ],
+        "known_limitations": "F841 is reported in a function scope, not for every assignment.",
+    },
+    {
+        "id": "BENCH-008",
+        "category": "style",
+        "description": "A value is compared to None with equality.",
+        "code": "value = None\nif value == None:\n    print('none')\n",
+        "expected_findings": [
+            {"rule": "E711", "symbol": "", "category": "style"},
+        ],
+        "known_limitations": "The active Ruff rule set determines whether this is reported.",
+    },
+    {
+        "id": "BENCH-009",
+        "category": "name",
+        "description": "Two distinct undefined names occur together.",
+        "code": "print(score)\nprint(total)\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "score", "category": "name"},
+            {"rule": "F821", "symbol": "total", "category": "name"},
+        ],
+        "known_limitations": "The fingerprint separates names while grouping repeated occurrences.",
+    },
+    {
+        "id": "BENCH-010",
+        "category": "name",
+        "description": "The same undefined name occurs twice.",
+        "code": "print(score)\nprint(score)\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "score", "category": "name"},
+        ],
+        "known_limitations": "Duplicate occurrences are grouped by fingerprint.",
+    },
+    {
+        "id": "BENCH-011",
+        "category": "syntax",
+        "description": "An unmatched closing parenthesis.",
+        "code": "print('hello'))\n",
+        "expected_findings": [
+            {"rule": "syntax", "symbol": "", "category": "syntax"},
+        ],
+        "known_limitations": "Python and Ruff may differ slightly in the reported line or message.",
+    },
+    {
+        "id": "BENCH-012",
+        "category": "indentation",
+        "description": "An indented block is missing after a def statement.",
+        "code": "def greet():\nprint('hello')\n",
+        "expected_findings": [
+            {"rule": "indentation", "symbol": "", "category": "indentation"},
+        ],
+        "known_limitations": "AST indentation/syntax classification can vary with source layout.",
+    },
+    {
+        "id": "BENCH-013",
+        "category": "name",
+        "description": "A misspelled built-in-style name is undefined.",
+        "code": "numbers = [1, 2, 3]\nprint(sums(numbers))\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "sums", "category": "name"},
+        ],
+        "known_limitations": "Static analysis does not know that sum was intended.",
+    },
+    {
+        "id": "BENCH-014",
+        "category": "name",
+        "description": "An undefined name in a valid assignment.",
+        "code": "result = original_value * 2\n",
+        "expected_findings": [
+            {"rule": "F821", "symbol": "original_value", "category": "name"},
+        ],
+        "known_limitations": "No runtime execution is performed.",
+    },
+    {
+        "id": "BENCH-015",
+        "category": "clean",
+        "description": "A small valid program.",
+        "code": "score = 95\nprint(score)\n",
+        "expected_findings": [],
+        "known_limitations": "This is a clean static-analysis baseline.",
+    },
+    {
+        "id": "BENCH-016",
+        "category": "clean",
+        "description": "A valid loop and sum.",
+        "code": "total = 0\nfor number in range(5):\n    total += number\nprint(total)\n",
+        "expected_findings": [],
+        "known_limitations": "No semantic correctness check is performed.",
+    },
+    {
+        "id": "BENCH-017",
+        "category": "runtime",
+        "description": "Integer division by zero.",
+        "code": "number = 10\nresult = number / 0\n",
+        "expected_findings": [],
+        "known_limitations": "Runtime division errors are outside AST and Ruff static support.",
+    },
+    {
+        "id": "BENCH-018",
+        "category": "runtime",
+        "description": "A list index is outside its bounds.",
+        "code": "values = [1, 2, 3]\nprint(values[10])\n",
+        "expected_findings": [],
+        "known_limitations": "Dynamic index-bound violations are not guaranteed to be detected statically.",
+    },
+    {
+        "id": "BENCH-019",
+        "category": "semantic",
+        "description": "A recursive function has no base case.",
+        "code": "def countdown(number):\n    print(number)\n    countdown(number - 1)\n",
+        "expected_findings": [],
+        "known_limitations": "Missing recursion termination is a semantic issue.",
+    },
+    {
+        "id": "BENCH-020",
+        "category": "logic",
+        "description": "An off-by-one loop boundary is intended to exclude the end.",
+        "code": "total = 0\nfor number in range(1, 11):\n    total += number\n",
+        "expected_findings": [],
+        "known_limitations": "Static analysis cannot infer the unstated boundary requirement.",
+    },
+    {
+        "id": "BENCH-021",
+        "category": "logic",
+        "description": "The comparison operator reverses the intended range check.",
+        "code": "score = 85\nif score < 60:\n    print('Pass')\nelse:\n    print('Review')\n",
+        "expected_findings": [],
+        "known_limitations": "The logical intent cannot be established statically.",
+    },
+    {
+        "id": "BENCH-022",
+        "category": "semantic",
+        "description": "A numeric value is added to a string.",
+        "code": "name = 'Ada'\nmessage = name + 5\n",
+        "expected_findings": [],
+        "known_limitations": "Ruff cannot reliably infer this runtime type incompatibility.",
+    },
+    {
+        "id": "BENCH-023",
+        "category": "logic",
+        "description": "A dictionary key misspelling is only detectable at runtime.",
+        "code": "student = {'name': 'Ada'}\nprint(student['nmae'])\n",
+        "expected_findings": [],
+        "known_limitations": "Dictionary key correctness is runtime/semantic information.",
+    },
+    {
+        "id": "BENCH-024",
+        "category": "logic",
+        "description": "An average function returns the wrong operation.",
+        "code": "def average(a, b):\n    return a * b / 2\n",
+        "expected_findings": [],
+        "known_limitations": "The intended formula is not inferable by static analysis.",
+    },
+    {
+        "id": "BENCH-025",
+        "category": "multiple",
+        "description": "One unused import and one undefined name.",
+        "code": "import math\nprint(answer)\n",
+        "expected_findings": [
+            {"rule": "F401", "symbol": "math", "category": "style"},
+            {"rule": "F821", "symbol": "answer", "category": "name"},
+        ],
+        "known_limitations": "Both findings are independent mistakes.",
+    },
+    {
+        "id": "BENCH-026",
+        "category": "multiple",
+        "description": "Two undefined names and an unused local variable.",
+        "code": "def check():\n    unused = 7\n    print(first_name)\n    print(last_name)\n",
+        "expected_findings": [
+            {"rule": "F841", "symbol": "unused", "category": "style"},
+            {"rule": "F821", "symbol": "first_name", "category": "name"},
+            {"rule": "F821", "symbol": "last_name", "category": "name"},
+        ],
+        "known_limitations": "Fingerprint grouping separates the two undefined names.",
+    },
+    {
+        "id": "BENCH-027",
+        "category": "syntax",
+        "description": "Missing colon and duplicate invalid syntax reporting.",
+        "code": "while True\n    print('waiting')\n",
+        "expected_findings": [
+            {"rule": "syntax", "symbol": "", "category": "syntax"},
+        ],
+        "known_limitations": "Ruff invalid-syntax output is removed when AST reports the same line.",
+    },
+    {
+        "id": "BENCH-028",
+        "category": "duplicate",
+        "description": "The same unused import appears once in a repeated import pair.",
+        "code": "import math\nimport math\n",
+        "expected_findings": [
+            {"rule": "F401", "symbol": "math", "category": "style"},
+        ],
+        "known_limitations": "Two matching Ruff findings share the same category, rule, and symbol fingerprint.",
+    },
+    {
+        "id": "BENCH-029",
+        "category": "clean",
+        "description": "A valid function with a used local variable.",
+        "code": "def double(value):\n    result = value * 2\n    return result\n",
+        "expected_findings": [],
+        "known_limitations": "No runtime behavior or algorithm correctness is assessed.",
+    },
+    {
+        "id": "BENCH-030",
+        "category": "logic",
+        "description": "An even-number check uses the wrong parity condition.",
+        "code": "number = 8\nif number % 2 == 1:\n    print('even')\n",
+        "expected_findings": [],
+        "known_limitations": "Static analysis can detect syntax and style but not intended parity.",
+    },
+]

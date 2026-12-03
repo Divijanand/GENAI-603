@@ -1,0 +1,1196 @@
+{
+  "metadata": {
+    "ruff_version": "ruff 0.17.5",
+    "ruff_configuration": "No pyproject.toml, ruff.toml, or .ruff.toml is present. The effective settings were obtained with `ruff check --show-settings app/main.py`. Ruff preview is disabled in the resolved settings.",
+    "effective_ruff_settings": {
+      "config_files_found": [],
+      "preview": "disabled",
+      "target_version": "none"
+    },
+    "student_code_executed": false,
+    "matching_method": "Each finding is matched by fingerprint identity, which uses category, rule key, and extracted symbol. Repeated findings with the same identity are grouped once. AST syntax or indentation findings remove Ruff invalid-syntax findings on the same line. No other unexpected-diagnostic normalization is applied.",
+    "metric_definitions": {
+      "true_positive": "An actual fingerprint identity matched an independently expected finding.",
+      "false_positive": "An actual finding did not match an independently expected finding.",
+      "false_negative": "An independently expected finding was not produced.",
+      "precision": "True positives / (true positives + false positives).",
+      "recall": "True positives / (true positives + false negatives).",
+      "f1_score": "2 * precision * recall / (precision + recall).",
+      "exact_match_accuracy": "Benchmarks with no false positives or false negatives / benchmark count."
+    },
+    "false_positive_interpretation": "The three false positives are additional legitimate Ruff diagnostics (I001 and F811) that the independent expected sets did not anticipate. They are reported, not discarded or renamed as negatives.",
+    "evaluation_scope": "Static diagnostic detection is evaluated here. Runtime and semantic logic benchmarks are reported as unsupported limitations and are not treated as static-analysis findings."
+  },
+  "summary": {
+    "benchmark_count": 30,
+    "true_positives": 21,
+    "false_positives": 3,
+    "false_negatives": 1,
+    "precision": 0.875,
+    "recall": 0.9545454545454546,
+    "f1_score": 0.9130434782608695,
+    "exact_match_count": 27,
+    "exact_match_accuracy": 0.9,
+    "runtime_and_semantic_limitations": [
+      {
+        "benchmark_id": "BENCH-017",
+        "category": "runtime",
+        "limitation": "Runtime division errors are outside AST and Ruff static support."
+      },
+      {
+        "benchmark_id": "BENCH-018",
+        "category": "runtime",
+        "limitation": "Dynamic index-bound violations are not guaranteed to be detected statically."
+      },
+      {
+        "benchmark_id": "BENCH-019",
+        "category": "semantic",
+        "limitation": "Missing recursion termination is a semantic issue."
+      },
+      {
+        "benchmark_id": "BENCH-020",
+        "category": "logic",
+        "limitation": "Static analysis cannot infer the unstated boundary requirement."
+      },
+      {
+        "benchmark_id": "BENCH-021",
+        "category": "logic",
+        "limitation": "The logical intent cannot be established statically."
+      },
+      {
+        "benchmark_id": "BENCH-022",
+        "category": "semantic",
+        "limitation": "Ruff cannot reliably infer this runtime type incompatibility."
+      },
+      {
+        "benchmark_id": "BENCH-023",
+        "category": "logic",
+        "limitation": "Dictionary key correctness is runtime/semantic information."
+      },
+      {
+        "benchmark_id": "BENCH-024",
+        "category": "logic",
+        "limitation": "The intended formula is not inferable by static analysis."
+      },
+      {
+        "benchmark_id": "BENCH-030",
+        "category": "logic",
+        "limitation": "Static analysis can detect syntax and style but not intended parity."
+      }
+    ]
+  },
+  "benchmarks": [
+    {
+      "benchmark_id": "BENCH-001",
+      "category": "syntax",
+      "description": "Missing colon after an if statement.",
+      "known_limitations": "Ruff syntax output is deduplicated against AST on the same line.",
+      "source_code": "if True\n    print('hello')\n",
+      "expected_findings": [
+        {
+          "rule": "syntax",
+          "symbol": "",
+          "category": "syntax"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "AST",
+          "type": "syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "expected ':'"
+        },
+        {
+          "source": "Ruff",
+          "type": "invalid-syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "Expected `:`, found newline"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "syntax",
+          "rule": "syntax",
+          "symbol": "",
+          "message": "expected ':'",
+          "fingerprint": "3e9cab5cf779a425"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "syntax",
+          "rule": "syntax",
+          "symbol": ""
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-002",
+      "category": "indentation",
+      "description": "Unexpected indentation at the top level.",
+      "known_limitations": "The exact indentation diagnostic text is Python-version dependent.",
+      "source_code": "  print('indented')\n",
+      "expected_findings": [
+        {
+          "rule": "indentation",
+          "symbol": "",
+          "category": "indentation"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "AST",
+          "type": "indentation",
+          "category": "indentation",
+          "line": 1,
+          "message": "unexpected indent"
+        },
+        {
+          "source": "Ruff",
+          "type": "invalid-syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "Unexpected indentation"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "indentation",
+          "rule": "indentation",
+          "symbol": "",
+          "message": "unexpected indent",
+          "fingerprint": "f9654cb28dee3a56"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "indentation",
+          "rule": "indentation",
+          "symbol": ""
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-003",
+      "category": "name",
+      "description": "A score variable is referenced before assignment.",
+      "known_limitations": "Symbol extraction depends on the backtick-enclosed identifier.",
+      "source_code": "print(score)\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "score",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 1,
+          "message": "Undefined name `score`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "score",
+          "message": "Undefined name `score`",
+          "fingerprint": "fc8f506b5ef23c83"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "score"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-004",
+      "category": "name",
+      "description": "An undefined function is called.",
+      "known_limitations": "Function and variable use share F821 name detection.",
+      "source_code": "answer = calculate_total(10)\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "calculate_total",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 1,
+          "message": "Undefined name `calculate_total`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "calculate_total",
+          "message": "Undefined name `calculate_total`",
+          "fingerprint": "89a9c8ca6ee82b59"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "calculate_total"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-005",
+      "category": "name",
+      "description": "A misspelled variable name is undefined.",
+      "known_limitations": "Static analysis cannot identify the intended correct spelling.",
+      "source_code": "total = 10\nprint(totla)\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "totla",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 2,
+          "message": "Undefined name `totla`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "totla",
+          "message": "Undefined name `totla`",
+          "fingerprint": "0952ef4eb3d4ca41"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "totla"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-006",
+      "category": "style",
+      "description": "An imported module is unused.",
+      "known_limitations": "Ruff may also report import ordering or sorting rules.",
+      "source_code": "import os\n",
+      "expected_findings": [
+        {
+          "rule": "F401",
+          "symbol": "os",
+          "category": "style"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F401",
+          "category": "style",
+          "line": 1,
+          "message": "`os` imported but unused"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "style",
+          "rule": "F401",
+          "symbol": "os",
+          "message": "`os` imported but unused",
+          "fingerprint": "eb8d29964d25fee1"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "style",
+          "rule": "F401",
+          "symbol": "os"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-007",
+      "category": "style",
+      "description": "A local variable is assigned but unused.",
+      "known_limitations": "F841 is reported in a function scope, not for every assignment.",
+      "source_code": "def get_total():\n    temporary = 10\n    return 5\n",
+      "expected_findings": [
+        {
+          "rule": "F841",
+          "symbol": "temporary",
+          "category": "style"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F841",
+          "category": "style",
+          "line": 2,
+          "message": "Local variable `temporary` is assigned to but never used"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "style",
+          "rule": "F841",
+          "symbol": "temporary",
+          "message": "Local variable `temporary` is assigned to but never used",
+          "fingerprint": "405c9787f493a605"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "style",
+          "rule": "F841",
+          "symbol": "temporary"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-008",
+      "category": "style",
+      "description": "A value is compared to None with equality.",
+      "known_limitations": "The active Ruff rule set determines whether this is reported.",
+      "source_code": "value = None\nif value == None:\n    print('none')\n",
+      "expected_findings": [
+        {
+          "rule": "E711",
+          "symbol": "",
+          "category": "style"
+        }
+      ],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "category": "style",
+          "rule": "E711",
+          "symbol": ""
+        }
+      ],
+      "exact_match": false
+    },
+    {
+      "benchmark_id": "BENCH-009",
+      "category": "name",
+      "description": "Two distinct undefined names occur together.",
+      "known_limitations": "The fingerprint separates names while grouping repeated occurrences.",
+      "source_code": "print(score)\nprint(total)\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "score",
+          "category": "name"
+        },
+        {
+          "rule": "F821",
+          "symbol": "total",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 1,
+          "message": "Undefined name `score`"
+        },
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 2,
+          "message": "Undefined name `total`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "score",
+          "message": "Undefined name `score`",
+          "fingerprint": "fc8f506b5ef23c83"
+        },
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "total",
+          "message": "Undefined name `total`",
+          "fingerprint": "e16276f182c92ee2"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "score"
+        },
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "total"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-010",
+      "category": "name",
+      "description": "The same undefined name occurs twice.",
+      "known_limitations": "Duplicate occurrences are grouped by fingerprint.",
+      "source_code": "print(score)\nprint(score)\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "score",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 1,
+          "message": "Undefined name `score`"
+        },
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 2,
+          "message": "Undefined name `score`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "score",
+          "message": "Undefined name `score`",
+          "fingerprint": "fc8f506b5ef23c83"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "score"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-011",
+      "category": "syntax",
+      "description": "An unmatched closing parenthesis.",
+      "known_limitations": "Python and Ruff may differ slightly in the reported line or message.",
+      "source_code": "print('hello'))\n",
+      "expected_findings": [
+        {
+          "rule": "syntax",
+          "symbol": "",
+          "category": "syntax"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "AST",
+          "type": "syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "unmatched ')'"
+        },
+        {
+          "source": "Ruff",
+          "type": "invalid-syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "Expected a statement"
+        },
+        {
+          "source": "Ruff",
+          "type": "invalid-syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "Expected a statement"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "syntax",
+          "rule": "syntax",
+          "symbol": "",
+          "message": "unmatched ')'",
+          "fingerprint": "3e9cab5cf779a425"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "syntax",
+          "rule": "syntax",
+          "symbol": ""
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-012",
+      "category": "indentation",
+      "description": "An indented block is missing after a def statement.",
+      "known_limitations": "AST indentation/syntax classification can vary with source layout.",
+      "source_code": "def greet():\nprint('hello')\n",
+      "expected_findings": [
+        {
+          "rule": "indentation",
+          "symbol": "",
+          "category": "indentation"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "AST",
+          "type": "indentation",
+          "category": "indentation",
+          "line": 2,
+          "message": "expected an indented block after function definition on line 1"
+        },
+        {
+          "source": "Ruff",
+          "type": "invalid-syntax",
+          "category": "syntax",
+          "line": 2,
+          "message": "Expected an indented block after function definition"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "indentation",
+          "rule": "indentation",
+          "symbol": "",
+          "message": "expected an indented block after function definition on line 1",
+          "fingerprint": "f9654cb28dee3a56"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "indentation",
+          "rule": "indentation",
+          "symbol": ""
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-013",
+      "category": "name",
+      "description": "A misspelled built-in-style name is undefined.",
+      "known_limitations": "Static analysis does not know that sum was intended.",
+      "source_code": "numbers = [1, 2, 3]\nprint(sums(numbers))\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "sums",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 2,
+          "message": "Undefined name `sums`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "sums",
+          "message": "Undefined name `sums`",
+          "fingerprint": "c8494d39d147cb8f"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "sums"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-014",
+      "category": "name",
+      "description": "An undefined name in a valid assignment.",
+      "known_limitations": "No runtime execution is performed.",
+      "source_code": "result = original_value * 2\n",
+      "expected_findings": [
+        {
+          "rule": "F821",
+          "symbol": "original_value",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 1,
+          "message": "Undefined name `original_value`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "original_value",
+          "message": "Undefined name `original_value`",
+          "fingerprint": "821aab09eb8e79f9"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "original_value"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-015",
+      "category": "clean",
+      "description": "A small valid program.",
+      "known_limitations": "This is a clean static-analysis baseline.",
+      "source_code": "score = 95\nprint(score)\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-016",
+      "category": "clean",
+      "description": "A valid loop and sum.",
+      "known_limitations": "No semantic correctness check is performed.",
+      "source_code": "total = 0\nfor number in range(5):\n    total += number\nprint(total)\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-017",
+      "category": "runtime",
+      "description": "Integer division by zero.",
+      "known_limitations": "Runtime division errors are outside AST and Ruff static support.",
+      "source_code": "number = 10\nresult = number / 0\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-018",
+      "category": "runtime",
+      "description": "A list index is outside its bounds.",
+      "known_limitations": "Dynamic index-bound violations are not guaranteed to be detected statically.",
+      "source_code": "values = [1, 2, 3]\nprint(values[10])\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-019",
+      "category": "semantic",
+      "description": "A recursive function has no base case.",
+      "known_limitations": "Missing recursion termination is a semantic issue.",
+      "source_code": "def countdown(number):\n    print(number)\n    countdown(number - 1)\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-020",
+      "category": "logic",
+      "description": "An off-by-one loop boundary is intended to exclude the end.",
+      "known_limitations": "Static analysis cannot infer the unstated boundary requirement.",
+      "source_code": "total = 0\nfor number in range(1, 11):\n    total += number\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-021",
+      "category": "logic",
+      "description": "The comparison operator reverses the intended range check.",
+      "known_limitations": "The logical intent cannot be established statically.",
+      "source_code": "score = 85\nif score < 60:\n    print('Pass')\nelse:\n    print('Review')\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-022",
+      "category": "semantic",
+      "description": "A numeric value is added to a string.",
+      "known_limitations": "Ruff cannot reliably infer this runtime type incompatibility.",
+      "source_code": "name = 'Ada'\nmessage = name + 5\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-023",
+      "category": "logic",
+      "description": "A dictionary key misspelling is only detectable at runtime.",
+      "known_limitations": "Dictionary key correctness is runtime/semantic information.",
+      "source_code": "student = {'name': 'Ada'}\nprint(student['nmae'])\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-024",
+      "category": "logic",
+      "description": "An average function returns the wrong operation.",
+      "known_limitations": "The intended formula is not inferable by static analysis.",
+      "source_code": "def average(a, b):\n    return a * b / 2\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-025",
+      "category": "multiple",
+      "description": "One unused import and one undefined name.",
+      "known_limitations": "Both findings are independent mistakes.",
+      "source_code": "import math\nprint(answer)\n",
+      "expected_findings": [
+        {
+          "rule": "F401",
+          "symbol": "math",
+          "category": "style"
+        },
+        {
+          "rule": "F821",
+          "symbol": "answer",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "I001",
+          "category": "style",
+          "line": 1,
+          "message": "Import block is un-sorted or un-formatted"
+        },
+        {
+          "source": "Ruff",
+          "type": "F401",
+          "category": "style",
+          "line": 1,
+          "message": "`math` imported but unused"
+        },
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 2,
+          "message": "Undefined name `answer`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "style",
+          "rule": "I001",
+          "symbol": "",
+          "message": "Import block is un-sorted or un-formatted",
+          "fingerprint": "87eaf57ef4c11987"
+        },
+        {
+          "category": "style",
+          "rule": "F401",
+          "symbol": "math",
+          "message": "`math` imported but unused",
+          "fingerprint": "e25bd92041ef78f8"
+        },
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "answer",
+          "message": "Undefined name `answer`",
+          "fingerprint": "8151e894000096ee"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "answer"
+        },
+        {
+          "category": "style",
+          "rule": "F401",
+          "symbol": "math"
+        }
+      ],
+      "false_positives": [
+        {
+          "category": "style",
+          "rule": "I001",
+          "symbol": ""
+        }
+      ],
+      "false_negatives": [],
+      "exact_match": false
+    },
+    {
+      "benchmark_id": "BENCH-026",
+      "category": "multiple",
+      "description": "Two undefined names and an unused local variable.",
+      "known_limitations": "Fingerprint grouping separates the two undefined names.",
+      "source_code": "def check():\n    unused = 7\n    print(first_name)\n    print(last_name)\n",
+      "expected_findings": [
+        {
+          "rule": "F841",
+          "symbol": "unused",
+          "category": "style"
+        },
+        {
+          "rule": "F821",
+          "symbol": "first_name",
+          "category": "name"
+        },
+        {
+          "rule": "F821",
+          "symbol": "last_name",
+          "category": "name"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "F841",
+          "category": "style",
+          "line": 2,
+          "message": "Local variable `unused` is assigned to but never used"
+        },
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 3,
+          "message": "Undefined name `first_name`"
+        },
+        {
+          "source": "Ruff",
+          "type": "F821",
+          "category": "name",
+          "line": 4,
+          "message": "Undefined name `last_name`"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "style",
+          "rule": "F841",
+          "symbol": "unused",
+          "message": "Local variable `unused` is assigned to but never used",
+          "fingerprint": "3c5d9a29d63c6ae8"
+        },
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "first_name",
+          "message": "Undefined name `first_name`",
+          "fingerprint": "bf009ecfa972265a"
+        },
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "last_name",
+          "message": "Undefined name `last_name`",
+          "fingerprint": "acc67cee34858b9d"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "first_name"
+        },
+        {
+          "category": "name",
+          "rule": "F821",
+          "symbol": "last_name"
+        },
+        {
+          "category": "style",
+          "rule": "F841",
+          "symbol": "unused"
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-027",
+      "category": "syntax",
+      "description": "Missing colon and duplicate invalid syntax reporting.",
+      "known_limitations": "Ruff invalid-syntax output is removed when AST reports the same line.",
+      "source_code": "while True\n    print('waiting')\n",
+      "expected_findings": [
+        {
+          "rule": "syntax",
+          "symbol": "",
+          "category": "syntax"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "AST",
+          "type": "syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "expected ':'"
+        },
+        {
+          "source": "Ruff",
+          "type": "invalid-syntax",
+          "category": "syntax",
+          "line": 1,
+          "message": "Expected `:`, found newline"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "syntax",
+          "rule": "syntax",
+          "symbol": "",
+          "message": "expected ':'",
+          "fingerprint": "3e9cab5cf779a425"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "syntax",
+          "rule": "syntax",
+          "symbol": ""
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-028",
+      "category": "duplicate",
+      "description": "The same unused import appears once in a repeated import pair.",
+      "known_limitations": "Two matching Ruff findings share the same category, rule, and symbol fingerprint.",
+      "source_code": "import math\nimport math\n",
+      "expected_findings": [
+        {
+          "rule": "F401",
+          "symbol": "math",
+          "category": "style"
+        }
+      ],
+      "actual_diagnostics": [
+        {
+          "source": "Ruff",
+          "type": "I001",
+          "category": "style",
+          "line": 1,
+          "message": "Import block is un-sorted or un-formatted"
+        },
+        {
+          "source": "Ruff",
+          "type": "F811",
+          "category": "other",
+          "line": 2,
+          "message": "Redefinition of unused `math` from line 1: `math` redefined here"
+        },
+        {
+          "source": "Ruff",
+          "type": "F401",
+          "category": "style",
+          "line": 2,
+          "message": "`math` imported but unused"
+        }
+      ],
+      "actual_findings": [
+        {
+          "category": "style",
+          "rule": "I001",
+          "symbol": "",
+          "message": "Import block is un-sorted or un-formatted",
+          "fingerprint": "87eaf57ef4c11987"
+        },
+        {
+          "category": "other",
+          "rule": "F811",
+          "symbol": "math",
+          "message": "Redefinition of unused `math` from line 1: `math` redefined here",
+          "fingerprint": "67d017a4a219e7b3"
+        },
+        {
+          "category": "style",
+          "rule": "F401",
+          "symbol": "math",
+          "message": "`math` imported but unused",
+          "fingerprint": "e25bd92041ef78f8"
+        }
+      ],
+      "true_positives": [
+        {
+          "category": "style",
+          "rule": "F401",
+          "symbol": "math"
+        }
+      ],
+      "false_positives": [
+        {
+          "category": "other",
+          "rule": "F811",
+          "symbol": "math"
+        },
+        {
+          "category": "style",
+          "rule": "I001",
+          "symbol": ""
+        }
+      ],
+      "false_negatives": [],
+      "exact_match": false
+    },
+    {
+      "benchmark_id": "BENCH-029",
+      "category": "clean",
+      "description": "A valid function with a used local variable.",
+      "known_limitations": "No runtime behavior or algorithm correctness is assessed.",
+      "source_code": "def double(value):\n    result = value * 2\n    return result\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    },
+    {
+      "benchmark_id": "BENCH-030",
+      "category": "logic",
+      "description": "An even-number check uses the wrong parity condition.",
+      "known_limitations": "Static analysis can detect syntax and style but not intended parity.",
+      "source_code": "number = 8\nif number % 2 == 1:\n    print('even')\n",
+      "expected_findings": [],
+      "actual_diagnostics": [],
+      "actual_findings": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "exact_match": true
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "collection": "live-trial",
+  "benchmarks": [
+    {
+      "benchmark_id": "FB-001",
+      "description": "Undefined variable score.",
+      "student_code": "print(score)\n",
+      "analysis": {
+        "issues": [
+          {
+            "source": "Ruff",
+            "type": "F821",
+            "category": "name",
+            "line": 1,
+            "message": "Undefined name `score`"
+          }
+        ]
+      },
+      "submission": {
+        "attempt_no": 1,
+        "new": [
+          "3fb674dc-b04a-4544-b879-0b721391adda"
+        ],
+        "repeated": [],
+        "resolved": []
+      },
+      "instrumentation": {
+        "request_gemini_called": true,
+        "request_gemini_raw_responses": [
+          "{\n  \"feedback\": [\n    {\n      \"rule\": \"F821\",\n      \"explanation\": \"Python is trying to print the variable `score`, but it doesn't know what `score` means yet. In Python, you must create a variable and give it a value before you can use or display it.\",\n      \"symbol\": \"score\",\n      \"hints\": {\n        \"1\": \"Take a close look at your code. Is `score` defined anywhere before you try to print it?\",\n        \"2\": \"This error happens because Python executes code sequentially from top to bottom, and it encounters `score` without finding a previous assignment for it.\",\n        \"3\": \"Before line 1, add a line of code that initializes the variable by giving it a value (for example, using the assignment operator: `score = 0`).\"\n      }\n    }\n  ]\n}"
+        ],
+        "request_gemini_errors": [],
+        "gemini_raw_responses_passed_validation": 1,
+        "final_feedback_passed_validation": true
+      },
+      "feedback": [
+        {
+          "benchmark_id": "FB-001",
+          "collection": "live-trial",
+          "student_code": "print(score)\n",
+          "error_category": "name",
+          "rule": "F821",
+          "symbol": "score",
+          "explanation": "Python is trying to print the variable `score`, but it doesn't know what `score` means yet. In Python, you must create a variable and give it a value before you can use or display it.",
+          "hint_1": "Take a close look at your code. Is `score` defined anywhere before you try to print it?",
+          "hint_2": "This error happens because Python executes code sequentially from top to bottom, and it encounters `score` without finding a previous assignment for it.",
+          "hint_3": "Before line 1, add a line of code that initializes the variable by giving it a value (for example, using the assignment operator: `score = 0`).",
+          "feedback_source": "gemini",
+          "technical_correctness": "",
+          "beginner_friendly_clarity": "",
+          "relevance": "",
+          "progressive_hint_quality": "",
+          "educational_value": "",
+          "reviewer_notes": ""
+        }
+      ]
+    },
+    {
+      "benchmark_id": "FB-005",
+      "description": "Unused import math.",
+      "student_code": "import math\n",
+      "analysis": {
+        "issues": [
+          {
+            "source": "Ruff",
+            "type": "F401",
+            "category": "style",
+            "line": 1,
+            "message": "`math` imported but unused"
+          }
+        ]
+      },
+      "submission": {
+        "attempt_no": 1,
+        "new": [
+          "12e5c19e-fd28-4d99-86b1-8b113c5e6a16"
+        ],
+        "repeated": [],
+        "resolved": []
+      },
+      "instrumentation": {
+        "request_gemini_called": true,
+        "request_gemini_raw_responses": [
+          "{\"feedback\": [{\"rule\": \"F401\", \"explanation\": \"You imported the 'math' module at the top of your script, but you haven't used any functions or constants from it anywhere in your code. Keeping unused imports makes code harder to read and can slow down execution slightly.\", \"symbol\": \"math\", \"hints\": {\"1\": \"Take a look at the import statements at the beginning of your file to see if all imported modules are actually needed.\", \"2\": \"Notice that 'math' is imported on line 1, but there are no calls to any functions or constants from the math module (like math.sqrt or math.pi) in your script.\", \"3\": \"If you don't need any mathematical functions right now, simply remove the 'import math' line from your code.\"}}]}"
+        ],
+        "request_gemini_errors": [],
+        "gemini_raw_responses_passed_validation": 1,
+        "final_feedback_passed_validation": true
+      },
+      "feedback": [
+        {
+          "benchmark_id": "FB-005",
+          "collection": "live-trial",
+          "student_code": "import math\n",
+          "error_category": "style",
+          "rule": "F401",
+          "symbol": "math",
+          "explanation": "You imported the 'math' module at the top of your script, but you haven't used any functions or constants from it anywhere in your code. Keeping unused imports makes code harder to read and can slow down execution slightly.",
+          "hint_1": "Take a look at the import statements at the beginning of your file to see if all imported modules are actually needed.",
+          "hint_2": "Notice that 'math' is imported on line 1, but there are no calls to any functions or constants from the math module (like math.sqrt or math.pi) in your script.",
+          "hint_3": "If you don't need any mathematical functions right now, simply remove the 'import math' line from your code.",
+          "feedback_source": "gemini",
+          "technical_correctness": "",
+          "beginner_friendly_clarity": "",
+          "relevance": "",
+          "progressive_hint_quality": "",
+          "educational_value": "",
+          "reviewer_notes": ""
+        }
+      ]
+    },
+    {
+      "benchmark_id": "FB-008",
+      "description": "Missing if colon.",
+      "student_code": "if True\n    print('yes')\n",
+      "analysis": {
+        "issues": [
+          {
+            "source": "AST",
+            "type": "syntax",
+            "category": "syntax",
+            "line": 1,
+            "message": "expected ':'"
+          },
+          {
+            "source": "Ruff",
+            "type": "invalid-syntax",
+            "category": "syntax",
+            "line": 1,
+            "message": "Expected `:`, found newline"
+          }
+        ]
+      },
+      "submission": {
+        "attempt_no": 1,
+        "new": [
+          "17c113de-4e80-4b4d-9b68-d41cab62f99f"
+        ],
+        "repeated": [],
+        "resolved": []
+      },
+      "instrumentation": {
+        "request_gemini_called": true,
+        "request_gemini_raw_responses": [
+          "{\n  \"feedback\": [\n    {\n      \"rule\": \"syntax\",\n      \"explanation\": \"In Python, statement headers like `if` require a colon (`:`) at the end of the line. This colon tells Python that a block of code (the body of the `if` statement) is about to follow.\",\n      \"symbol\": \"\",\n      \"hints\": {\n        \"1\": \"Take a close look at the end of line 1 where your `if` condition is declared.\",\n        \"2\": \"Python requires a specific punctuation mark at the end of conditional statements like `if` to separate the condition from the block of code below it.\",\n        \"3\": \"Add a colon `:` to the end of line 1, right after `True`.\"\n      }\n    }\n  ]\n}"
+        ],
+        "request_gemini_errors": [],
+        "gemini_raw_responses_passed_validation": 1,
+        "final_feedback_passed_validation": true
+      },
+      "feedback": [
+        {
+          "benchmark_id": "FB-008",
+          "collection": "live-trial",
+          "student_code": "if True\n    print('yes')\n",
+          "error_category": "syntax",
+          "rule": "syntax",
+          "symbol": "",
+          "explanation": "In Python, statement headers like `if` require a colon (`:`) at the end of the line. This colon tells Python that a block of code (the body of the `if` statement) is about to follow.",
+          "hint_1": "Take a close look at the end of line 1 where your `if` condition is declared.",
+          "hint_2": "Python requires a specific punctuation mark at the end of conditional statements like `if` to separate the condition from the block of code below it.",
+          "hint_3": "Add a colon `:` to the end of line 1, right after `True`.",
+          "feedback_source": "gemini",
+          "technical_correctness": "",
+          "beginner_friendly_clarity": "",
+          "relevance": "",
+          "progressive_hint_quality": "",
+          "educational_value": "",
+          "reviewer_notes": ""
+        }
+      ]
+    }
+  ]
+}
