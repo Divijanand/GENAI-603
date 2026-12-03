@@ -51,7 +51,7 @@ def snippet(kind, rng, used):
         good, typo = choice
         return f"{good} = 5\nprint({typo})\n", f"{good} = 5\nprint({good})\n"
     if kind == "style":
-        return f"import {choice}\nprint('hi')\n", "print('hi')\n"
+        return f"import {choice}\n", ""  # imports stay at the top, so no E402
     if kind == "syntax":
         return (f"def {choice}(x)\n    return x\n", f"def {choice}(x):\n    return x\n")
     return f"def {choice}(x):\nreturn x\n", f"def {choice}(x):\n    return x\n"
@@ -59,7 +59,8 @@ def snippet(kind, rng, used):
 
 def build_session(kinds, rng):
     used = set()
-    return [(kind, *snippet(kind, rng, used)) for kind in kinds]
+    ordered = sorted(kinds, key=lambda kind: kind != "style")  # imports go first
+    return [(kind, *snippet(kind, rng, used)) for kind in ordered]
 
 
 def pick_kinds(weakness, rng):

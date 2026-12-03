@@ -98,7 +98,9 @@ def verify_exercise(ex: Exercise, timeout: float = 10.0) -> tuple[bool, str]:
         Path(d, "test_solution.py").write_text(ex.tests, encoding="utf-8")
         try:
             proc = subprocess.run(
-                [sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                # No -I: isolated mode hides user-level packages, so a pytest installed
+                # with `pip install --user` would not be found and every exercise failed.
+                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                  "test_solution.py"],
                 cwd=d, capture_output=True, text=True, errors="replace", timeout=timeout,
                 env=_env_without_secrets(),
@@ -106,6 +108,15 @@ def verify_exercise(ex: Exercise, timeout: float = 10.0) -> tuple[bool, str]:
         except subprocess.TimeoutExpired:
             return False, "timed out"
         return proc.returncode == 0, (proc.stdout + proc.stderr)[-2000:]
+
+
+def count_tests(output: str) -> tuple[int, int]:
+    """(passed, failed) from pytest's summary line, or (0, 0) if the tests never ran."""
+    summary = (output.strip().splitlines() or [""])[-1]
+    counts = {word: int(n) for n, word in re.findall(r"(\d+) (passed|failed|errors?)", summary)}
+    if counts.get("error") or counts.get("errors"):
+        return 0, 0  # e.g. a syntax error stopped the tests from loading
+    return counts.get("passed", 0), counts.get("failed", 0)
 
 
 def check_answer(ex: Exercise, code: str, timeout: float = 10.0) -> tuple[bool, str]:

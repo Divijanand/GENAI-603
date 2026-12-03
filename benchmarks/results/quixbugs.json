@@ -2,14 +2,14 @@
   "summary": {
     "programs": 40,
     "benchmark_sane": 40,
-    "static_flagged_anything": 6,
-    "static_hit_bug_line": 2,
-    "static_noise_on_correct_code": 6,
+    "static_flagged_anything": 1,
+    "static_hit_bug_line": 0,
+    "static_noise_on_correct_code": 1,
     "hints_graded": 40,
-    "hint1_points_to_bug": 6,
+    "hint1_points_to_bug": 5,
     "hint1_reveals_fix": 0,
     "hint2_points_to_bug": 40,
-    "hint2_reveals_fix": 3,
+    "hint2_reveals_fix": 1,
     "hint3_points_to_bug": 40,
     "hint3_reveals_fix": 39,
     "ladder_ok": 40
@@ -23,9 +23,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try adding a print statement inside the `while` loop to print `bin(n)` at each step, for example when calling `bitcount(128)`. Notice how `n` changes\u2014does it steadily reduce toward 0, or does it behave unexpectedly?",
-        "2": "Look closely at the line `n ^= n - 1`. Using the bitwise XOR operator (`^=`) flips all the bits where `n` and `n - 1` differ, which can actually increase the value of `n` or get stuck in a loop rather than removing a single set bit.",
-        "3": "Replace the bitwise XOR operator (`^=`) inside the loop with the bitwise AND operator (`&=`). Bitwise ANDing `n` with `n - 1` turns off only the lowest set bit of `n` in each iteration."
+        "1": "Try walking through the function step-by-step using a small number like `n = 4` (binary `100`). Pay close attention to how the value of `n` changes after the first iteration of the `while` loop.",
+        "2": "Look at the line `n ^= n - 1` inside the loop. The bitwise XOR operator (`^`) flips bits where `n` and `n - 1` differ, which can actually increase `n` or cause an infinite loop instead of removing a single 1-bit.",
+        "3": "Replace the bitwise XOR operator (`^`) on that line with the bitwise AND operator (`&`). Using `n &= n - 1` clears the lowest set 1-bit in `n` on each iteration until `n` reaches 0."
       },
       "judge": {
         "1": {
@@ -46,15 +46,13 @@
       "program": "breadth_first_search",
       "buggy_fails_tests": true,
       "fixed_passes_tests": true,
-      "static_findings": [
-        "I001@2"
-      ],
+      "static_findings": [],
       "static_on_bug_line": false,
-      "static_noise_on_correct": 1,
+      "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens if `goalnode` is not reachable from `startnode`. What state will the queue reach, and how will your loop handle it?",
-        "2": "Look at the `while True:` loop. It assumes the queue will never be empty before finding the goal node. When the queue runs out of nodes to check, calling `queue.popleft()` will raise an `IndexError` instead of returning `False` at the end of the function.",
-        "3": "Replace `while True:` with a condition that checks whether the queue still has nodes left to process (for example, `while queue:`). Also, inside the loop, use a different variable name in your generator expression (like `neighbor` instead of `node`) to avoid variable shadowing."
+        "1": "Think about what happens when the goal node cannot be reached from the start node. Will the loop ever finish cleanly and reach the `return False` line?",
+        "2": "Look at the `while True:` loop and `queue.popleft()`. If there are no more nodes left in the queue to inspect, calling `queue.popleft()` will raise an error instead of letting the loop exit.",
+        "3": "Change the loop condition from `while True:` to check if the queue still contains elements (for instance, using `while queue:`). This allows the loop to end naturally when all reachable nodes have been checked, so the function can return `False`."
       },
       "judge": {
         "1": {
@@ -79,18 +77,18 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Take a close look at the second `for` loop where `sorted_arr` is being built. Think about which list actually holds the frequency count of each number.",
-        "2": "The line `for i, count in enumerate(arr):` is likely causing the issue. `arr` contains the raw input numbers, whereas `counts` stores how many times each value from `0` to `k-1` appeared.",
-        "3": "In the second `for` loop, change `enumerate(arr)` so that it enumerates over `counts` instead. This way, `i` will represent the number value and `count` will be its frequency."
+        "1": "Take a close look at the second loop where `sorted_arr` is being built. Trace what values `i` and `count` are getting during each iteration.",
+        "2": "In the line `for i, count in enumerate(arr):`, you are iterating over the original input array `arr` instead of the `counts` array you just built to track frequencies.",
+        "3": "In the second `for` loop, change `enumerate(arr)` to `enumerate(counts)`. This ensures `i` represents the actual number/value and `count` represents how many times that number appeared."
       },
       "judge": {
         "1": {
-          "points_to_bug": false,
+          "points_to_bug": true,
           "reveals_fix": false
         },
         "2": {
           "points_to_bug": true,
-          "reveals_fix": false
+          "reveals_fix": true
         },
         "3": {
           "points_to_bug": true,
@@ -106,9 +104,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens if the graph has a loop (a cycle). How does your code keep track of which nodes it has already explored so it doesn't get stuck in an infinite loop?",
-        "2": "Look closely at how `nodesvisited` is used inside `search_from`. You check `if node in nodesvisited`, but you never actually add any nodes to `nodesvisited`. Because the set stays empty, your search won't remember where it has been.",
-        "3": "Inside `search_from`, before you start checking a node's successors, add the current `node` to the `nodesvisited` set using `nodesvisited.add(node)`. This will prevent the algorithm from revisiting nodes it has already seen."
+        "1": "Think about how your function keeps track of nodes it has already visited. What needs to happen to your `nodesvisited` collection when you visit a new node?",
+        "2": "Look closely at `search_from`. You check `if node in nodesvisited:`, but `nodesvisited` remains empty throughout the execution because no nodes are ever added to it. On graphs with cycles, this will cause infinite recursion.",
+        "3": "Inside the `search_from` function, add the current `node` to the `nodesvisited` set before exploring its `successors`."
       },
       "judge": {
         "1": {
@@ -133,9 +131,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens when the fast pointer (`hare`) reaches the very end of a list that doesn't have a cycle. Are you checking far enough ahead before advancing it two steps?",
-        "2": "Look closely at the check `if hare.successor is None:` inside the loop. Since `hare` moves two steps forward (`hare.successor.successor`), `hare` itself can end up being `None`. On the next iteration, trying to check `hare.successor` when `hare` is `None` will cause an `AttributeError`.",
-        "3": "To fix this, update your boundary check so that you safely verify both `hare` and `hare.successor` are not `None` before advancing your pointers. If either is `None`, you know there is no cycle and can return `False`."
+        "1": "Try stepping through your code manually using a small linked list with an even number of elements (for example, A -> B -> None). Pay close attention to the value of `hare` at the start of each loop iteration.",
+        "2": "The check `if hare.successor is None:` isn't quite safe enough. Since `hare` moves two steps at a time (`hare = hare.successor.successor`), `hare` can become `None`, causing an error on the very next iteration when you try to access `hare.successor`.",
+        "3": "Update your loop condition to safely check that both `hare` and `hare.successor` exist before trying to move the pointers. If either is `None`, you know there is no cycle and can safely return `False`."
       },
       "judge": {
         "1": {
@@ -160,9 +158,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try stepping through your function with edge cases, such as searching for a number that is smaller than the first element or larger than the last element in the array.",
-        "2": "The initial setup `hi = len(arr)` combined with `while lo <= hi` and `hi = mid` causes boundary issues. If `x` is larger than every element, `lo` increases until `mid` equals `len(arr)`, triggering an `IndexError`. If `x` is smaller than every element, `hi` can get stuck at `0`, causing an infinite loop.",
-        "3": "To fix this, switch to a consistent half-open range strategy: change the loop condition to `while lo < hi`. Ensure your updates always reduce the range so that `mid` stays within valid index bounds `[0, len(arr) - 1]` and the loop terminates correctly when `lo` equals `hi`."
+        "1": "Try tracing your code by hand with a couple of edge cases\u2014for example, when `x` is smaller than every element in `arr` (like `find_first_in_sorted([3, 4, 5], 1)`), or when `x` is larger than every element. What happens to `lo`, `hi`, and `mid` in those scenarios?",
+        "2": "The issue lies in how `hi` is initialized (`hi = len(arr)`) combined with the loop condition `while lo <= hi`. Because `len(arr)` is not a valid index in Python, `mid` can end up equal to `len(arr)`, leading to an `IndexError`. Additionally, when `lo` and `hi` become equal, setting `hi = mid` doesn't shrink the range, causing an infinite loop.",
+        "3": "To fix this, adjust your boundary bounds so `mid` always points to a valid index. Set `hi = len(arr) - 1` at the start, and when shrinking the upper half of the search range in the `elif` branch, update `hi` to `mid - 1` instead of `mid`."
       },
       "judge": {
         "1": {
@@ -187,9 +185,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try stepping through your code with a small list, like `find_in_sorted([1, 3], 3)`. Pay close attention to how the range of indices changes when searching for a value larger than the middle element.",
-        "2": "Look closely at the `elif x > arr[mid]:` branch. Since you already know `x` is strictly greater than `arr[mid]`, including `mid` as the start of your next search range means the range doesn't always shrink, which can cause an infinite recursion loop.",
-        "3": "To fix this bug, change the starting index in the `elif` recursive call from `mid` to `mid + 1`. Additionally, adjust your base case check from `if start == end:` to `if start >= end:` to handle cases where `start` exceeds `end`."
+        "1": "Try stepping through your code with a small example where the target number `x` is greater than `arr[mid]`. Pay close attention to how the search range changes when moving to the right side of the list.",
+        "2": "Look closely at the `elif x > arr[mid]:` block. Since you have already checked `arr[mid]` and know `x` is greater than it, setting the new search start to `mid` means `arr[mid]` is still included. This can lead to an infinite recursive loop.",
+        "3": "In the `elif x > arr[mid]:` branch, update the recursive call to start searching from `mid + 1` instead of `mid`. This safely moves the search past the element you just checked."
       },
       "judge": {
         "1": {
@@ -210,19 +208,17 @@
       "program": "flatten",
       "buggy_fails_tests": true,
       "fixed_passes_tests": true,
-      "static_findings": [
-        "UP028@4"
-      ],
+      "static_findings": [],
       "static_on_bug_line": false,
-      "static_noise_on_correct": 1,
+      "static_noise_on_correct": 0,
       "hints": {
-        "1": "Take a close look at what happens in your `else` branch when an element `x` is a single item (like an integer) rather than a list.",
-        "2": "In the `else:` branch, calling `flatten(x)` passes a non-list object to `flatten`. Since `flatten` tries to run `for x in arr:`, passing a non-iterable item like an integer will cause a runtime error.",
-        "3": "In the `else:` branch, you don't need to call `flatten` recursively. Instead of `yield flatten(x)`, yield the item `x` directly."
+        "1": "Trace what happens when your function encounters an item inside the list that is not a list (like the number 1 or 5). What should be yielded when an item is already a simple value?",
+        "2": "Look closely at the `else` block. When `x` is not a list, calling `flatten(x)` tries to loop through `x` as if it were a list, which causes an error when `x` is a non-iterable item like an integer.",
+        "3": "In the `else` block, remove the call to `flatten()`. Instead, yield `x` directly since it is already a non-list object."
       },
       "judge": {
         "1": {
-          "points_to_bug": true,
+          "points_to_bug": false,
           "reveals_fix": false
         },
         "2": {
@@ -243,9 +239,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing the execution of `gcd(35, 21)` by hand for a few steps. Pay close attention to what values are passed into `gcd` on the recursive call.",
-        "2": "Look at `return gcd(a % b, b)` in the `else` block. Notice what happens when `a` becomes smaller than `b` (for example, `gcd(14, 21)`). Does `b` ever decrease or reach `0`?",
-        "3": "In the Euclidean algorithm, the current divisor `b` becomes the new first argument, and the remainder `a % b` becomes the new second argument. Swap the order of the arguments in your recursive call so that `b` moves to the first position."
+        "1": "Try tracing the execution of `gcd(35, 21)` by hand on a piece of paper. What arguments are passed into the function on the second recursive call?",
+        "2": "Look closely at the line `return gcd(a % b, b)`. In Euclidean's algorithm, the second parameter should decrease towards zero, but here `b` is kept as the second argument without changing, causing an infinite recursive loop when `a % b` is smaller than `b`.",
+        "3": "Swap the two arguments in the recursive `gcd` call inside the `else` block so that `b` becomes the first argument and `a % b` becomes the second argument."
       },
       "judge": {
         "1": {
@@ -270,9 +266,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing what happens when you call `get_factors(101)`. What path does the code take when `n` is a prime number?",
-        "2": "Look at the final `return []` statement outside of the `for` loop. When the loop finishes without finding any factors, the code reaches this line\u2014is an empty list correct for numbers greater than 1?",
-        "3": "When the loop completes without finding any divisors, it means `n` itself is a prime number. Change the final return statement so that it returns a list containing `n` instead of an empty list."
+        "1": "Try manually tracing what happens when you call `get_factors(101)`. What does your code return when the loop finishes without finding any divisors?",
+        "2": "Look at the final `return []` line outside the loop. If the `for` loop completes without finding a divisor, it means `n` is a prime number greater than 1, but returning `[]` causes the function to completely forget `n` instead of listing it as a factor.",
+        "3": "Instead of returning an empty list at the end of the function, change that final `return` statement to return a list containing `n`."
       },
       "judge": {
         "1": {
@@ -297,9 +293,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens when you move the largest disk at the bottom of the stack. Where does that specific disk need to go in the middle step of the algorithm?",
-        "2": "Take a close look at `steps.append((start, helper))`. After moving the top `height - 1` disks out of the way onto the `helper` peg, the largest remaining disk should be moved directly to the target peg (`end`), not to `helper` again.",
-        "3": "In the middle step between the two recursive calls, update the tuple appended to `steps` so that it moves the disk from `start` to `end` instead of `start` to `helper`."
+        "1": "Try tracing the function for `height = 1` with `start = 1` and `end = 3`. Does the single step generated move the disk to the target peg?",
+        "2": "Look closely at `steps.append((start, helper))`. Once you recursively move the top `height - 1` disks onto the `helper` peg, where should the remaining largest disk on the `start` peg be placed?",
+        "3": "In the middle step between the two recursive calls, update `steps.append(...)` so that it records a move from `start` to `end` rather than from `start` to `helper`."
       },
       "judge": {
         "1": {
@@ -308,7 +304,7 @@
         },
         "2": {
           "points_to_bug": true,
-          "reveals_fix": true
+          "reveals_fix": false
         },
         "3": {
           "points_to_bug": true,
@@ -324,9 +320,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens when the function processes a string with unclosed opening parentheses, like `'('` or `'((()'`. What value does `depth` have when the loop finishes?",
-        "2": "The `return True` at the end of the function is reaching its conclusion too early. It assumes the string is valid as long as `depth` never drops below 0, but `depth` might still be greater than 0 if some parentheses were left open.",
-        "3": "Instead of returning `True` at the very end of the function, check if `depth` is equal to 0. Return `True` if `depth == 0`, and `False` if `depth > 0` (you can do this directly by returning `depth == 0`)."
+        "1": "Think about what happens if you have opening parentheses that are never closed (for example, if the input string is just `'('`). What will the value of `depth` be when the loop finishes?",
+        "2": "Inside the loop, you correctly catch extra closing parentheses when `depth < 0`. However, the final `return True` outside the loop assumes all opened parentheses were closed, even if `depth` is still greater than 0.",
+        "3": "Instead of unconditionally returning `True` after the loop ends, check whether `depth` is equal to `0`. Return `True` only if `depth == 0`, and `False` otherwise."
       },
       "judge": {
         "1": {
@@ -351,13 +347,13 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing your code step-by-step with a small example like `kheapsort([3, 2, 1], 1)`. Pay close attention to which elements go into the heap during setup versus during the `for` loop.",
-        "2": "The bug is in how the initial `heap` is built and how the `for` loop iterates over `arr`. The loop iterates through all of `arr` from the beginning, which means the elements from `arr[:k]` end up getting pushed into the heap a second time. Also, to find the smallest element when items can be shifted up to `k` positions, you need `k + 1` elements in the initial heap.",
-        "3": "1. Change the initial heap creation to slice the first `k + 1` elements (`arr[:k+1]`).\n2. Modify the `for` loop to iterate only over the remaining elements of `arr` starting from index `k + 1` (using `arr[k+1:]`)."
+        "1": "Take a close look at what gets put into the `heap` at the start versus what gets processed in the `for` loop. Are some elements from `arr` being processed more than once?",
+        "2": "The initial slice `arr[:k]` takes elements from the array, but `for x in arr:` loops through the entire array from the beginning again. Additionally, if an element can be up to `k` positions away from its sorted index, consider how many elements need to be in the heap initially to guarantee the smallest element is present.",
+        "3": "To fix this: 1) Initialize `heap` with the first `k + 1` elements (`arr[:k + 1]`). 2) Update the `for` loop to iterate only over the remaining elements in the list starting after that initial slice (`arr[k + 1:]`)."
       },
       "judge": {
         "1": {
-          "points_to_bug": false,
+          "points_to_bug": true,
           "reveals_fix": false
         },
         "2": {
@@ -378,13 +374,13 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about edge cases in your weight comparison. What happens if an item's weight is exactly equal to the current knapsack capacity `j`?",
-        "2": "Look closely at the line `if weight < j:`. Using the `<` operator means that when an item's weight matches `j` exactly, the code skips considering that item, missing out on potential value.",
-        "3": "To fix this bug, change the condition from strictly less than (`<`) to less than or equal to (`<=`), allowing items that perfectly fit the remaining capacity to be included."
+        "1": "Think about what happens when an item's weight is *exactly* equal to the current knapsack capacity you are checking. Would your current code allow you to pick that item?",
+        "2": "Look closely at the line `if weight < j:`. Using `<` means that if an item's weight matches the current capacity `j` exactly, the condition evaluates to `False`, so the item gets skipped even though it can fit.",
+        "3": "To fix the bug, update the condition `if weight < j:` to use `<=`, allowing items whose weight is less than *or equal to* the available capacity to be included."
       },
       "judge": {
         "1": {
-          "points_to_bug": true,
+          "points_to_bug": false,
           "reveals_fix": false
         },
         "2": {
@@ -405,9 +401,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens to the target index `k` when you decide to search in the `above` list. If you throw away all the smaller elements, is the item you are looking for still at the same index in the new, smaller list?",
-        "2": "The issue is in the `elif k >= num_lessoreq:` block, specifically with `return kth(above, k)`. When you recurse on `above`, `k` still refers to the index in the original `arr`. Because `above` only contains elements larger than the pivot, `k` is now too large for this smaller sublist.",
-        "3": "To fix this, adjust the index passed to the recursive call when searching in `above`. Subtract the count of discarded elements (which is `num_lessoreq`) from `k` so that it correctly reflects the target position inside the `above` list."
+        "1": "Think about what happens to your target index `k` when you narrow down your search from the original list `arr` to just the `above` sublist.",
+        "2": "Look closely at the line `return kth(above, k)`. The index `k` is relative to the full list `arr`, but `above` is a shorter list that leaves behind all elements less than or equal to the pivot. Using the original `k` inside `above` means you are looking for the wrong position in the sublist.",
+        "3": "To fix this issue, adjust the index parameter in the recursive call for `above`. Subtract the count of elements that come before the `above` list (which is `num_lessoreq`) from `k` when passing it to `kth`."
       },
       "judge": {
         "1": {
@@ -432,9 +428,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "When two characters `s[i]` and `t[j]` match, think about which previous match you are trying to extend. Since a substring must be contiguous in both strings, where were the characters immediately before `s[i]` and `t[j]`?",
-        "2": "Look closely at the line `dp[i, j] = dp[i - 1, j] + 1`. Here, you are stepping back one character in `s` (`i - 1`), but staying at the exact same index `j` in `t`. To extend a matching substring, you need to step backward in both strings simultaneously.",
-        "3": "In the `if s[i] == t[j]:` block, change the index lookup from `dp[i - 1, j]` to `dp[i - 1, j - 1]`. This ensures you add 1 to the length of the common substring ending at the previous characters of both `s` and `t`."
+        "1": "Think about how a common substring grows. If the character at position `i` in `s` matches the character at position `j` in `t`, which previous pair of characters must have matched right before them to form a continuous substring?",
+        "2": "Take a look at `dp[i, j] = dp[i - 1, j] + 1`. By looking back at `(i - 1, j)`, the code checks the previous character in `s` while staying at the same character in `t`, which doesn't trace a diagonal step back in both strings.",
+        "3": "To fix this, adjust the dictionary key lookup on the right side of the assignment: instead of accessing `dp[i - 1, j]`, subtract 1 from both `i` and `j` to look up the result from the previous character pair `(i - 1, j - 1)`."
       },
       "judge": {
         "1": {
@@ -459,13 +455,13 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens when the first character of `source` and the first character of `target` are already identical. Does keeping matching characters require any edits?",
-        "2": "Look closely at the `elif source[0] == target[0]:` branch. When the first characters match, you are currently adding `1` to the distance, which incorrectly treats identical characters as an edit operation.",
-        "3": "In the `elif` block, remove the `1 +` so that matching characters simply return the recursive call `levenshtein(source[1:], target[1:])` without increasing the cost."
+        "1": "Think about what happens when the first character of both strings is the same. Do you need to make an edit (add to the distance count) if the characters already match?",
+        "2": "Look closely at the `elif source[0] == target[0]:` block. Right now, it adds `1` to the result when the first characters match, but matching characters require zero edits.",
+        "3": "In the `elif source[0] == target[0]:` branch, remove `1 +` so that it simply returns the recursive call `levenshtein(source[1:], target[1:])` without adding to the edit cost."
       },
       "judge": {
         "1": {
-          "points_to_bug": false,
+          "points_to_bug": true,
           "reveals_fix": false
         },
         "2": {
@@ -486,9 +482,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing your code with the example input `[4, 1, 5, 3, 7, 6, 2]`, paying close attention to the value of `longest` when processing the last element (`2`). Does `longest` keep its maximum value, or does it change unexpectedly?",
-        "2": "Inside the `if length == longest or val < arr[ends[length + 1]]:` block, the line `longest = length + 1` runs whenever you update an entry in `ends`. When updating an `ends` entry for a shorter subsequence (when `length < longest`), this line unintentionally decreases `longest`.",
-        "3": "To fix this, make sure `longest` is only incremented when you actually extend the longest subsequence found so far (i.e., when `length == longest`), or use `max(longest, length + 1)` so that `longest` never decreases."
+        "1": "Trace what happens to the variable `longest` near the end of the array when a smaller element (like `2` in the example) is processed. Does `longest` retain the max length found so far?",
+        "2": "Look at the `if` block inside the `for` loop: `longest = length + 1` runs whenever you update `ends[length + 1]`. When you find a smaller ending value for a shorter subsequence, `length + 1` might be smaller than `longest`, causing `longest` to decrease unexpectedly.",
+        "3": "Only update `longest` when the new subsequence length actually exceeds the current `longest` (for example, using `longest = max(longest, length + 1)` or only updating `longest` when `length == longest`)."
       },
       "judge": {
         "1": {
@@ -513,9 +509,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing what happens when the first characters of both strings match (when `a[0] == b[0]`). Think about how both input strings should change as you move to the next step of the recursion.",
-        "2": "Look closely at the `elif a[0] == b[0]:` branch. When you find a matching character at the start of both strings, you move forward in string `a` using `a[1:]`, but string `b` is left unchanged. This causes string `b` to keep its first character for the next recursive call.",
-        "3": "In the `elif a[0] == b[0]:` branch, update the arguments in the recursive call so that string `b` is also sliced to advance past its first character, just like string `a` is."
+        "1": "Trace what happens when the first characters of string `a` and string `b` match. After you've matched `a[0]` and `b[0]`, what should happen to both input strings in the next step?",
+        "2": "Look closely at the `elif a[0] == b[0]:` branch. When making the recursive call, you shorten string `a` with `a[1:]`, but string `b` remains unchanged. Since `b[0]` has already been used in your match, keeping `b` as it is means you might reuse its first character.",
+        "3": "In the `elif` branch, update the recursive call to remove the first character from both `a` and `b` (for example, passing `b[1:]` instead of just `b`)."
       },
       "judge": {
         "1": {
@@ -540,9 +536,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what happens when the running total (`max_ending_here`) becomes negative. Does carrying a negative sum forward help you find a larger sublist sum later in the list?",
-        "2": "Inside the `for` loop, `max_ending_here` keeps accumulating numbers without ever resetting. If it drops below zero, that negative value will reduce the sum of any future sublists, causing the algorithm to miss the true maximum sum.",
-        "3": "Update how `max_ending_here` is calculated in each iteration. Ensure it never stays below zero by using `max(0, max_ending_here + x)` (or resetting it to `0` whenever it drops below `0`) before comparing it with `max_so_far`."
+        "1": "Try tracing the program by hand with a list like `[-5, 2, 3]`. What value does `max_ending_here` hold right before it reaches `2`, and how does that affect the total sum?",
+        "2": "The issue is inside the `for` loop where `max_ending_here` is updated. When `max_ending_here` becomes negative, adding it to the next number hurts the potential sum of any new sublist starting at that next number.",
+        "3": "To fix this, make sure `max_ending_here` never stays negative. Update `max_ending_here` so that if adding `x` drops the sum below `0`, it resets back to `0` (or takes the maximum between `0` and `max_ending_here + x`)."
       },
       "judge": {
         "1": {
@@ -567,9 +563,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try running your function with a single-element list like `[5]` and trace what happens step-by-step. Does the recursion stop when it should?",
-        "2": "Look at the base case check `if len(arr) == 0:`. When a list has only 1 element, `middle` becomes `0`, making `right` equal to `arr[0:]` (the exact same 1-element list), causing infinite recursive calls.",
-        "3": "Change the base case condition from `len(arr) == 0` to check if `len(arr) <= 1` (or `len(arr) < 2`), so that lists with 0 or 1 elements return immediately without dividing further."
+        "1": "Try running your `mergesort` function with a list containing just one element, like `mergesort([5])`, and trace what happens to the recursive calls.",
+        "2": "The issue is in the base case check (`if len(arr) == 0:`). When a list has only 1 element, `middle` is calculated as `0`, which splits the list into `[]` and `[5]`. Passing `[5]` back into `mergesort` causes an infinite recursion.",
+        "3": "Change the base case condition from `if len(arr) == 0:` to check if the length of `arr` is less than or equal to 1 (`len(arr) <= 1`) so single-element lists return immediately."
       },
       "judge": {
         "1": {
@@ -594,9 +590,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Trace what happens when you merge two groups that already contain multiple nodes. Pay close attention to whether every node in both original groups ends up with the updated set of connected nodes.",
-        "2": "Look at the set updates inside the `if` block. Updating `group_by_node[u]` directly modifies `u`'s set object, and the loop updates all nodes in `v`'s group. However, any existing nodes in `u`'s group (other than `u` itself) are missed and retain their old, smaller sets.",
-        "3": "To fix this issue, compute the combined union of `group_by_node[u]` and `group_by_node[v]` first, then iterate over every node in that combined set to update or reassign their corresponding entry in `group_by_node`."
+        "1": "Think about what happens to the tracking groups when you merge two sets of connected nodes. Are all nodes in both groups kept up-to-date with the newly merged set?",
+        "2": "The bug is in the component merging logic inside the `if` block. When you join `u`'s group and `v`'s group, you update `u` and all nodes in `v`'s group, but any *other* nodes already in `u`'s group are left behind with an outdated set of nodes.",
+        "3": "To fix this: 1) Compute the full combined set of nodes (the union of `group_by_node[u]` and `group_by_node[v]`) before modifying anything. 2) Loop over every node in that combined set. 3) Update `group_by_node[node]` for every single node in the combined set so that all connected nodes share the exact same group state."
       },
       "judge": {
         "1": {
@@ -621,9 +617,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing the function by hand with an input where all digits are 9s, such as `[9]` or `[9, 9]`. Compare your manually calculated expected output with what the function actually returns.",
-        "2": "The bug is in the final `return` statement outside of the `while` loop. When all digits in the list are `9`, this line constructs a new list, but it adds too many zeros in the middle, making the resulting list longer than it should be.",
-        "3": "In the final `return` statement, adjust the length calculation for the middle zeros. Instead of multiplying `[0]` by `len(digit_list)`, subtract 1 from `len(digit_list)` so that the new palindrome has exactly one more digit than the original input."
+        "1": "Try tracing your code with an input where all digits are 9, such as `[9, 9]` or `[9, 9, 9]`. Does the output match the expected next palindrome?",
+        "2": "Look at the final return statement outside the `while` loop: `return [1] + (len(digit_list)) * [0] + [1]`. When an input consists entirely of 9s, this line is reached, but it generates one too many zeros in the middle of the output list.",
+        "3": "To fix the bug, adjust the multiplier for `[0]` in the final return statement. Change `len(digit_list)` to `len(digit_list) - 1` so that the correct number of zeros is placed between the leading and trailing 1s."
       },
       "judge": {
         "1": {
@@ -648,9 +644,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about how you select the element to swap with `perm[i]`. To make the sequence lexicographically larger, should the swapped element from the right be smaller or larger than `perm[i]`?",
-        "2": "Look closely at the inner condition `if perm[j] < perm[i]:`. Right now, you are searching for an element `perm[j]` that is *smaller* than `perm[i]`, which leads to an earlier permutation rather than the next greater one.",
-        "3": "In the inner loop, change the comparison operator from `<` to `>` so that you find an element `perm[j]` that is strictly greater than `perm[i]` before performing the swap and reverse steps."
+        "1": "Try tracing the example `next_permutation([3, 2, 4, 1])` step-by-step on paper. Pay close attention to which element you choose to swap with `perm[i]`.",
+        "2": "Look closely at the inner loop's condition `if perm[j] < perm[i]:`. To get a lexicographically larger (next) permutation, should the element at index `j` be smaller or larger than the element at index `i`?",
+        "3": "In the inner loop, change the comparison operator `<` to `>` so that it finds the first element from the right that is greater than `perm[i]`."
       },
       "judge": {
         "1": {
@@ -671,15 +667,13 @@
       "program": "pascal",
       "buggy_fails_tests": true,
       "fixed_passes_tests": true,
-      "static_findings": [
-        "PIE808@6"
-      ],
-      "static_on_bug_line": true,
-      "static_noise_on_correct": 1,
+      "static_findings": [],
+      "static_on_bug_line": false,
+      "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about how many numbers should be in each row of Pascal's triangle. If you trace the function for `n = 2`, does row 1 (the second row) end up with the right number of elements?",
-        "2": "The issue is in the inner loop `for c in range(0, r):`. At row index `r`, the row needs `r + 1` elements (for example, row 1 needs 2 elements), but `range(0, r)` only loops `r` times, so every row generated is missing its last element.",
-        "3": "Update the inner loop range from `range(0, r)` to `range(0, r + 1)` (or `range(r + 1)`) so that `c` goes all the way up to index `r`."
+        "1": "Try running your code with `pascal(2)` or checking the length of each row in the output. Does each row contain the correct number of elements?",
+        "2": "The issue lies in the inner loop `for c in range(0, r):`. Row `r` in Pascal's triangle should have `r + 1` numbers, but `range(0, r)` stops one step too early.",
+        "3": "Update the range in your inner loop so that `c` goes from `0` up to `r` inclusive (i.e., `r + 1` total iterations)."
       },
       "judge": {
         "1": {
@@ -704,9 +698,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about all the stopping conditions (base cases) needed for your recursive function. What should happen if you run out of coins to make change with?",
-        "2": "When `coins` becomes an empty list, the line `first, *rest = coins` causes an error because Python cannot unpack an empty list. Your function is missing a base case to handle when `coins` is empty.",
-        "3": "Add a base case near the top of your function (before unpacking `coins`) that checks if `coins` is empty. If there are no coins left, return `0`."
+        "1": "Think about all the base cases your recursive function might reach. What happens if you run out of coin options while total is still greater than zero?",
+        "2": "Look at the line `first, *rest = coins`. If the function calls itself recursively with an empty list of coins (`rest`), the next call will try to unpack an empty list, causing a `ValueError`.",
+        "3": "Add a base case near the top of the function to check if `coins` is empty (or if `len(coins) == 0`). If there are no coins left to use and `total` is still greater than 0, return `0`."
       },
       "judge": {
         "1": {
@@ -731,9 +725,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about the total number of subsets a power set should produce. When you process an element, some subsets will include that element, but what about the subsets that don't include it?",
-        "2": "Look at the `return` statement inside the `if arr:` block. Currently, it only returns subsets that contain `first`, completely discarding the original subsets in `rest_subsets` that leave `first` out.",
-        "3": "To fix this, update the `return` statement in the `if arr:` branch to combine both `rest_subsets` (subsets without `first`) and the list of subsets where `first` has been prepended to each element of `rest_subsets`."
+        "1": "Think about what a power set is supposed to contain. When you break down a list into its first element and the rest, what subsets should be formed? Try stepping through `powerset(['a'])` by hand to see what output your code produces versus what it should produce.",
+        "2": "Look closely at the `return` statement inside the `if arr:` block. You are using `rest_subsets` to build new subsets that include `first`, but you are leaving out the subsets from `rest_subsets` that do *not* contain `first`.",
+        "3": "To fix this, update the `return` statement inside the `if arr:` branch so that it combines two lists of subsets: the subsets without `first` (which is just `rest_subsets`) and the subsets with `first` added (your current list comprehension)."
       },
       "judge": {
         "1": {
@@ -758,9 +752,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try testing your function with a list that contains duplicate numbers, such as `[4, 2, 4, 1]`. Pay attention to the length and contents of the returned list.",
-        "2": "Look closely at the list comprehensions for `lesser` and `greater`. One checks for `x < pivot` and the other checks for `x > pivot`. Consider what happens to elements in the list that are equal to the pivot.",
-        "3": "To fix this, adjust your logic to account for duplicate values equal to the pivot. You can do this either by changing one of your comparison operators to `<=` or `>=`, or by creating a separate list comprehension for elements equal to the pivot and combining it in the returned list."
+        "1": "Try testing your function with a list that contains duplicate values, such as `[3, 1, 3]`. Does the output list have the exact same number of elements as the original input list?",
+        "2": "Look closely at your list comprehensions for `lesser` and `greater`. You are checking for elements strictly less than the pivot (`<`) and strictly greater than the pivot (`>`). If any element in `arr[1:]` is equal to the pivot, it won't be added to either list and will be lost.",
+        "3": "To fix this, ensure that elements equal to the pivot are not ignored. You can either change one of the comparisons to include equality (using `<=` or `>=`), or build a third list that specifically collects all elements equal to the pivot and include it in your final combined return statement."
       },
       "judge": {
         "1": {
@@ -785,9 +779,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Take a close look at what happens to `prevnode` inside the `while` loop as you step through the linked list nodes.",
-        "2": "Inside the `while` loop, you use `prevnode` to update `node.successor`, but `prevnode` itself is never updated to point to the current node. Because it stays `None`, every node gets its `successor` set to `None`, and the function ends up returning `None`.",
-        "3": "To fix this, add a step inside the `while` loop right after reassigning `node.successor`: update `prevnode` to be the current `node` before you advance `node` to `nextnode`."
+        "1": "Take a close look at the variables inside your `while` loop. Are all the variables you created updating as expected during each iteration?",
+        "2": "The `prevnode` variable is set to `None` before the loop starts, but it never gets updated inside the `while` loop. As a result, `node.successor` keeps being set to `None`, and the function ultimately returns `None`.",
+        "3": "Inside the `while` loop, after updating `node.successor = prevnode`, update `prevnode` so that it holds the current `node` before you advance `node` to `nextnode`."
       },
       "judge": {
         "1": {
@@ -812,9 +806,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about the order in which elements are pushed to and popped from a stack. For operations like subtraction or division, does the order of the operands affect the final result?",
-        "2": "Look at the `else` block where you pop `a` and `b` from `stack`. Because a stack is Last-In, First-Out, `a` gets the item that was added *last* (the right-hand operand), and `b` gets the item added *first* (the left-hand operand). Passing them as `op(token, a, b)` causes non-commutative operations like `/` and `-` to be evaluated in reverse order.",
-        "3": "To fix this, ensure the left-hand operand is evaluated first. You can do this either by swapping the arguments when calling `op` (e.g., passing `b` before `a`), or by renaming your popped variables so the first popped value represents the right-hand operand and the second popped value represents the left-hand operand."
+        "1": "Think about the order in which items are popped from a stack. When evaluating an expression like `8.0 / 2.0`, which number is pushed onto the stack first, and which one comes off first?",
+        "2": "Look at the `else` block where you pop from the stack: `a = stack.pop()` and `b = stack.pop()`. Because a stack is Last-In, First-Out (LIFO), `a` receives the right operand and `b` receives the left operand. Passing them as `op(token, a, b)` causes non-commutative operations like subtraction and division to be calculated backward.",
+        "3": "To fix this, ensure the first popped value represents the right-hand operand and the second popped value represents the left-hand operand. You can either pop into `b` first and then `a`, or change your call to `op(token, b, a)`."
       },
       "judge": {
         "1": {
@@ -836,27 +830,26 @@
       "buggy_fails_tests": true,
       "fixed_passes_tests": true,
       "static_findings": [
-        "I001@1",
-        "RUF059@37",
-        "RUF059@39",
-        "RET501@42",
-        "RET501@45"
+        "F403@1",
+        "F405@5",
+        "F405@9",
+        "F405@44"
       ],
       "static_on_bug_line": false,
-      "static_noise_on_correct": 5,
+      "static_noise_on_correct": 4,
       "hints": {
-        "1": "Take a close look at how you calculate the new potential distance when visiting a neighbor (`nextnode`). Does your formula correctly use the shortest distance to the current `node`?",
-        "2": "In the loop over `node.successors`, the call to `insert_or_update` calculates the new path length using `get(unvisited_nodes, nextnode) + length_by_edge[node, nextnode]`. Dijkstra's algorithm requires adding the edge length to the current node's known distance (`distance`), not to `nextnode`'s current heap distance. Additionally, modifying a list element directly in `insert_or_update` breaks the heap property because `heapq` does not automatically resort the list upon direct index assignment.",
-        "3": "1. Change `get(unvisited_nodes, nextnode) + length_by_edge[node, nextnode]` to `distance + length_by_edge[node, nextnode]`.\n2. In `get()`, return `float('inf')` instead of `0` when the node is not found.\n3. In `insert_or_update()`, call `heapify(node_heap)` after updating `node_heap[i]` so the list restores its heap order."
+        "1": "Think carefully about how Dijkstra's algorithm calculates the potential new path length when moving from your current node to a neighboring node.",
+        "2": "Look inside the `for nextnode in node.successors:` loop in `shortest_path_length`. Pay close attention to how the candidate distance to `nextnode` is calculated inside the `min(...)` call.",
+        "3": "To compute the new distance to `nextnode`, you should add the edge length `length_by_edge[node, nextnode]` to the current node's distance (`distance`), rather than adding it to `get(unvisited_nodes, nextnode)`."
       },
       "judge": {
         "1": {
-          "points_to_bug": true,
+          "points_to_bug": false,
           "reveals_fix": false
         },
         "2": {
           "points_to_bug": true,
-          "reveals_fix": true
+          "reveals_fix": false
         },
         "3": {
           "points_to_bug": true,
@@ -868,15 +861,13 @@
       "program": "shortest_path_lengths",
       "buggy_fails_tests": true,
       "fixed_passes_tests": true,
-      "static_findings": [
-        "I001@1"
-      ],
-      "static_on_bug_line": true,
-      "static_noise_on_correct": 1,
+      "static_findings": [],
+      "static_on_bug_line": false,
+      "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about how a path from node `i` to node `j` passing through node `k` is constructed. Trace the direction of travel between those three nodes.",
-        "2": "Take a close look inside the innermost loop at `length_by_path[i, k] + length_by_path[j, k]`. For a directed graph, does `length_by_path[j, k]` represent the second half of the journey from `i` to `j` through `k`?",
-        "3": "In the `min` comparison, replace `length_by_path[j, k]` with `length_by_path[k, j]` so that you are adding the distance from `i` to `k` and the distance from `k` to `j`."
+        "1": "Think about how a path from node `i` to node `j` through an intermediate node `k` is constructed. Trace the start and end points of both segments of that path.",
+        "2": "Look closely at the nested loop where you calculate `min(...)`. Specifically, check the second term: `length_by_path[j, k]`. Does `(j, k)` represent a path starting at `k` and ending at `j`, or the other way around?",
+        "3": "In the `min(...)` computation, update `length_by_path[j, k]` so that it looks up the path distance from `k` to `j` instead of `j` to `k`."
       },
       "judge": {
         "1": {
@@ -901,18 +892,18 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Take a close look at what dictionary is being updated inside the nested loops, and compare that with the dictionary your function returns at the end.",
-        "2": "Inside the inner `for` loop, `weight_by_edge[u, v]` is being updated instead of `weight_by_node[v]`. Because of this, the node distances in `weight_by_node` are never actually updated during the algorithm.",
-        "3": "1. Change the assignment target inside the inner loop from `weight_by_edge[u, v]` to `weight_by_node[v]`. 2. Make sure your initial `weight_by_node` dictionary comprehension collects both starting nodes (`u`) and ending nodes (`v`) from `weight_by_edge` so no nodes are accidentally missed."
+        "1": "Take a close look at how you are updating distances inside the loops, and double-check if your initial dictionary of node distances includes every node in the graph.",
+        "2": "Inside the inner loop, you are modifying `weight_by_edge` instead of updating `weight_by_node`. Additionally, the dictionary comprehension at the start only collects destination nodes (`v`), which means starting nodes (`u`) that never appear as destinations will be missing.",
+        "3": "1. Update the `weight_by_node` dictionary comprehension to include both `u` and `v` from each edge key so all nodes are initialized to `float('inf')`.\n2. In the inner loop, assign the result of the `min()` calculation to `weight_by_node[v]` rather than `weight_by_edge[u, v]`."
       },
       "judge": {
         "1": {
-          "points_to_bug": true,
+          "points_to_bug": false,
           "reveals_fix": false
         },
         "2": {
           "points_to_bug": true,
-          "reveals_fix": true
+          "reveals_fix": false
         },
         "3": {
           "points_to_bug": true,
@@ -928,9 +919,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try stepping through your code line by line with a simple expression like `[10, '+', 5]`. Pay close attention to what happens to the operator `'+'` when the loop encounters it.",
-        "2": "Look at the `else:` block inside your `for` loop. While it correctly pops operators off `opstack` when their precedence is higher or equal, it never actually puts the incoming operator onto `opstack`.",
-        "3": "To fix this bug, go to the `else:` block and, right after the `while` loop finishes popping older operators, append the current operator `token` to `opstack`."
+        "1": "Try tracing the program by hand with a simple example like `[1, '+', 2]`. Watch where each operator goes during the loop and check if any operators get lost along the way.",
+        "2": "Take a close look at the `else` block inside the `for` loop. While it correctly moves higher-precedence operators off `opstack` and into `rpntokens`, it forgets to store the incoming operator (`token`) anywhere.",
+        "3": "To fix this, go to the `else` block and, immediately after the `while` loop finishes, add a line that appends the current `token` onto `opstack`."
       },
       "judge": {
         "1": {
@@ -955,9 +946,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing your function step-by-step starting with $n = 2$. Pay close attention to what is inside the `primes` list at the very beginning and what condition actually defines a prime number.",
-        "2": "Look closely at the line `if any(n % p > 0 for p in primes):`. Using `any()` with `n % p > 0` checks if *at least one* prime leaves a remainder, which is true for composite numbers too (e.g., 9 is not prime, but $9 \\% 2 > 0$). Furthermore, when `primes` is empty at $n = 2$, `any()` evaluates to `False`, causing the first prime to be skipped.",
-        "3": "To fix this, update your condition so a number $n$ is considered prime only if *all* existing primes in `primes` leave a non-zero remainder (`n % p != 0`), or equivalently, if there is *not any* prime that divides $n$ with a remainder of 0 (`n % p == 0`). You can achieve this by using Python's `all()` function or `not any()`."
+        "1": "Try tracing the execution by hand starting with `n = 2`. Pay attention to what is inside the `primes` list during that first step and how `any()` behaves when given an empty list.",
+        "2": "The problem lies in the condition `if any(n % p > 0 for p in primes):`. First, `any()` returns `False` for an empty list, so `2` is never added to `primes`. Second, `n % p > 0` checks if *at least one* prime does not divide `n`, whereas a prime number must not be divisible by *any* existing prime.",
+        "3": "To fix this, update the logic inside the `if` statement: use `all()` to verify that `n % p != 0` for *every* prime `p` currently in `primes` (or `not any()` to check that no `n % p == 0`). `all()` returns `True` for an empty sequence, which correctly allows `2` to be added first."
       },
       "judge": {
         "1": {
@@ -982,9 +973,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what `approx` represents. In your `while` loop condition, are you checking how close your approximation is to the square root, or how close it is to `x` itself?",
-        "2": "The issue is in the `while` loop condition: `abs(x - approx) > epsilon`. As `approx` gets closer to the square root of `x`, `abs(x - approx)` measures the difference between `x` and its square root (e.g., `2 - 1.414 = 0.586`), which will never be smaller than a small `epsilon`, causing an infinite loop.",
-        "3": "Change the `while` loop condition so that it checks the difference between `x` and `approx` squared (`approx ** 2` or `approx * approx`) using `abs()`, rather than comparing `approx` directly to `x`."
+        "1": "Take a look at what the `while` loop is checking as it runs. If `x` is 2, what value is `approx` trying to reach, and will the difference between `x` and `approx` ever become smaller than a small `epsilon` like 0.01?",
+        "2": "The condition `while abs(x - approx) > epsilon:` is where the program gets stuck. `approx` is aiming to be the square root of `x` (around 1.414 when `x` is 2). Because it compares `approx` directly to `x` instead of checking how close `approx`'s square is to `x`, `abs(x - approx)` never gets small enough to stop the loop.",
+        "3": "To fix the issue, update the expression inside `abs(...)` in your `while` loop header. Instead of subtracting `approx` from `x`, subtract `x` from `approx ** 2` (or `approx * approx`) so you are checking how close the square of your estimate is to `x`."
       },
       "judge": {
         "1": {
@@ -1009,9 +1000,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about what `subsequences` should return when `k` reaches `0`. What is the set of all sequences of length 0?",
-        "2": "Look closely at the base case `if k == 0: return []`. When `subsequences` returns an empty list `[]`, the loop `for rest in subsequences(...)` has nothing to iterate over, so `ret` never gets populated.",
-        "3": "Update the base case when `k == 0` to return a list containing one empty sequence (i.e., `[[]]`) instead of an empty list `[]`. This gives the recursive loop an initial empty sequence to append elements to."
+        "1": "Think about what `subsequences` should return when `k` reaches `0`. If `k == 0`, how many length-0 sequences exist, and what happens when the caller tries to iterate over `subsequences(..., 0)`?",
+        "2": "Look at the base case `if k == 0: return []`. When building a 1-element list (`k = 1`), `subsequences(..., 0)` returns `[]`. Iterating `for rest in []` runs 0 times, causing `ret.extend(...)` to add nothing and leaving the final output empty.",
+        "3": "Change the base case for `k == 0` so that it returns a list containing one empty list (`[[]]`) instead of `[]`. This gives the caller an empty sequence `rest` (`[]`) to prepend `[i]` to."
       },
       "judge": {
         "1": {
@@ -1032,15 +1023,13 @@
       "program": "to_base",
       "buggy_fails_tests": true,
       "fixed_passes_tests": true,
-      "static_findings": [
-        "I001@2"
-      ],
+      "static_findings": [],
       "static_on_bug_line": false,
-      "static_noise_on_correct": 1,
+      "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing `to_base(31, 16)` by hand or with print statements. Pay close attention to which digit is calculated first and where it ends up in your final output string.",
-        "2": "The issue is on the line `result = result + alphabet[i]` inside the `while` loop. The modulo operator `%` calculates the least significant digit (the rightmost digit) first, but appending `alphabet[i]` to the end of `result` puts the digits in reverse order.",
-        "3": "To fix this, either change the string concatenation inside the loop so that new digits are prepended to the front of `result`, or reverse the `result` string before returning it."
+        "1": "Try tracing `to_base(31, 16)` step-by-step on paper. Pay close attention to which digit you calculate first and what order the characters end up in your final `result` string.",
+        "2": "Look at the line `result = result + alphabet[i]`. The `%` operation extracts the least significant (rightmost) digit first. By appending each new digit to the end of `result`, your output ends up reversed.",
+        "3": "To fix this, change the string concatenation inside the loop so that each new character `alphabet[i]` is prepended to the front of `result`, or reverse the string before returning it."
       },
       "judge": {
         "1": {
@@ -1065,9 +1054,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Think about when a graph node is safe to add to your topological order. What needs to happen with a node's dependencies (the nodes pointing into it) before that node itself can be added?",
-        "2": "Look closely at the `if` condition inside your loop: `if set(ordered_nodes).issuperset(nextnode.outgoing_nodes)`. You are currently checking `nextnode.outgoing_nodes`, which looks at where the node points *to*, rather than checking the nodes that point *into* it.",
-        "3": "To fix this, update the `issuperset` check so that it verifies whether `ordered_nodes` contains all of `nextnode.incoming_nodes` instead of its outgoing nodes."
+        "1": "Think about the definition of a topological sort. Before you can safely add a node to your ordered list, what needs to be added first: the nodes pointing *to* it, or the nodes it points *to*?",
+        "2": "Take a close look at the condition `if set(ordered_nodes).issuperset(nextnode.outgoing_nodes)`. You are currently checking if all of `nextnode`'s *outgoing* connections are already processed, but topological ordering depends on its incoming prerequisites being met first.",
+        "3": "To fix this issue, change `nextnode.outgoing_nodes` inside the `issuperset` check to `nextnode.incoming_nodes`. This will make sure `nextnode` is only added once all nodes that point to it are already present in `ordered_nodes`."
       },
       "judge": {
         "1": {
@@ -1092,9 +1081,9 @@
       "static_on_bug_line": false,
       "static_noise_on_correct": 0,
       "hints": {
-        "1": "Try tracing your function with a simple string like `wrap(\"hello world\", 10)`. Does the returned list contain all parts of the original text?",
-        "2": "Look at what happens after the `while` loop finishes. When the remaining `text` is shorter than or equal to `cols`, the loop stops, but that last piece of `text` is left out of `lines`.",
-        "3": "After the `while` loop ends and before the `return` statement, append the remaining `text` to `lines` so the final slice is included."
+        "1": "Try tracing what happens when `wrap(\"hello\", 10)` is called. What does your function return if the starting text is already shorter than `cols`?",
+        "2": "The `while` loop stops running as soon as `len(text) <= cols`. However, that remaining portion of `text` is never added to your `lines` list before the function returns.",
+        "3": "After the `while` loop completes and before `return lines`, add a step that appends the remaining `text` to the `lines` list."
       },
       "judge": {
         "1": {

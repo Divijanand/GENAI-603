@@ -72,6 +72,25 @@ def test_exercise_targets_users_top_mistake_and_is_stored():
     assert len(stored) == 1 and stored[0]["verified"] == 1
 
 
+def test_count_tests_reads_pytest_summaries():
+    from database.exercises import count_tests
+
+    assert count_tests("..\n2 passed in 0.10s") == (2, 0)
+    assert count_tests("FAILED x\n1 failed, 3 passed in 0.30s") == (3, 1)
+    assert count_tests("ERROR test_solution.py\n1 error in 0.56s") == (0, 0)  # never ran
+    assert count_tests("timed out") == (0, 0)
+    assert count_tests("") == (0, 0)
+
+
+def test_verification_does_not_need_isolated_mode():
+    # `python -I` hides user-level packages such as a pytest from `pip install --user`.
+    import inspect
+
+    import database.exercises as exercises
+
+    assert '"-I"' not in inspect.getsource(exercises.verify_exercise)
+
+
 def test_check_answer_runs_student_code_without_secrets(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
     ex = parse_exercise(json.dumps(GOOD), "edge_case")

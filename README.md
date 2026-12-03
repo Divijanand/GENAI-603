@@ -1,127 +1,77 @@
-# App Name
+# CodeMentor AI
 
-A concise, one-sentence summary of what your app does and who it is for.
+A Streamlit app that helps beginner Python programmers find and fix mistakes in their code. It explains each problem in plain language, gives up to three hints that get more specific each time, remembers which kinds of mistakes a student keeps making, and writes practice exercises aimed at them.
 
-![Build Status]
-![Version]
-![License]
+Built for CSC 603 (Generative AI) by Ayra Babar, Muhammad Ahmad and Divij Anand.
 
-[Live Demo](https://your-demo-link.com)
+## What it does
 
----
+- **Review code.** Paste a program and get its mistakes with a plain-language explanation. Syntax and indentation errors are found with Python's own parser, and everything else with Ruff.
+- **Three tiered hints.** Each mistake offers a gentle nudge, then the likely cause, then specific steps. Hints are requested one at a time.
+- **Resubmit without double-counting.** Fixing and resubmitting the code updates the same session. A mistake that is still there is marked "seen before" and is not counted again.
+- **Practice.** A button generates an exercise for the student's most frequent mistake type. The exercise is only shown if its reference solution passes its own tests, and the student can check their own solution against those tests.
+- **My mistakes.** A dashboard of total mistakes, share fixed, average hint level, the most frequent mistake types and new mistakes per day.
 
-## Preview
+Without a Gemini key the app still reviews code and gives hints, using built-in feedback. Only the Practice tab needs a key.
 
-![App Screenshot](https://placeholder.com)
+## How it works
 
----
+```
+pasted code -> AST + Ruff -> findings -> mistake tracker (SQLite) -> Gemini feedback and hints
+                                              |                      (built-in fallback if it fails)
+                                              +-> dashboard, exercise generator
+```
 
-## Key Features
+- `ai/` analysis, feedback and hint generation. `submission_service.py` ties them together.
+- `database/` the mistake tracker, a fixed mistake taxonomy, the exercise generator and the storage backends.
+- `app/` the Streamlit page, with `practice.py` and `dashboard.py` for the two extra tabs.
+- `benchmarks/` the evaluation scripts. `docs/evaluation.md` has the results.
 
-* **Feature One:** Brief explanation of the core capability and its value.
-* **Feature Two:** Brief explanation of another standout feature.
-* **Authentication & Security:** Role-based access, OAuth, or data encryption details.
-* **Responsive Design:** Seamless experience across desktop and mobile devices.
+A mistake is identified by its category, rule and the name involved (not its line number), which is how a resubmission recognises the same mistake.
 
----
+## Getting started
 
-## Tech Stack
+You need Python 3.11 or newer.
 
-* **Frontend:** React, TypeScript, Tailwind CSS
-* **Backend:** Node.js, Express
-* **Database:** PostgreSQL / Supabase
-* **Deployment:** Vercel / Docker
+```powershell
+git clone https://github.com/Divijanand/GENAI-603.git
+cd GENAI-603
+pip install -r requirements.txt
+copy .env.example .env
+streamlit run app/main.py
+```
 
----
+Then open the address Streamlit prints (usually http://localhost:8501).
 
-## Getting Started
+Open `.env` and replace the placeholder with your Gemini key (`GEMINI_API_KEY=...`) to turn on Practice and Gemini-written feedback, or delete that line to use the built-in feedback only. Never commit `.env`; it is ignored by git. If your machine also has a `GOOGLE_API_KEY` set, Google's library uses that one instead, so remove it if the wrong key is being picked up.
 
-Follow these steps to get a local copy up and running.
+History is stored in a local `codementor.db` file (ignored by git) for a single local student. To fill it with simulated history for a demo:
 
-### Prerequisites
+```powershell
+python benchmarks/simulated_learners.py --seed-demo codementor.db
+```
 
-Ensure you have the following installed on your machine:
-* **Node.js** (v20 or higher)
-* **npm** or **yarn**
-* **Git**
+Delete the file to start clean.
 
-### Installation
+## Tests
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com
-   cd repo-name
-   ```
+```powershell
+python -m pytest
+```
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+The tests do not call Gemini, with or without a key in `.env`.
 
-3. **Set up environment variables**
-   Copy the example environment file and add your keys:
-   ```bash
-   cp .env.example .env
-   ```
+## Evaluation
 
-4. **Run the development server**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser to view the app.
+Results are in [docs/evaluation.md](docs/evaluation.md):
 
----
+- **QuixBugs (40 programs, one real bug each):** static analysis found almost none of them, since logic bugs need more than AST and Ruff. A Gemini hint baseline pointed at the bug by the second hint every time.
+- **Exercise generator:** every generated exercise passed its own tests; about 7 in 10 were judged on target by a second Gemini call.
+- **Simulated learners:** 30 simulated students check that the tracker never double-counts, escalates hints correctly and finds each student's main weakness. **These are simulated, not a user study.**
 
-## Environment Variables
+## Limitations
 
-To run this project, you will need to add the following variables to your `.env` file:
-
-| Variable | Description | Example |
-| :--- | :--- | :--- |
-| `DATABASE_URL` | Connection string for your database | `postgresql://user:pass@localhost:5432/db` |
-| `API_KEY` | External service API key | `sk_test_123456789` |
-| `JWT_SECRET` | Secret key for signing auth tokens | `your-super-secret-key` |
-
----
-
-## Usage
-
-Provide a quick walkthrough or code snippet showing how a user interacts with your app:
-
-1. Create an account or log in using the demo credentials (`demo@example.com` / `password123`).
-2. Navigate to the **Dashboard** to create your first project.
-3. Export results as CSV or share a public link.
-
----
-
-## Roadmap
-
-* [x] Initial release with core CRUD features
-* [x] Dark mode support
-* [ ] Mobile app companion (iOS & Android)
-* [ ] Multi-language localization
-
----
-
-## Contributing
-
-Contributions are welcome! Please follow these steps:
-
-1. Fork the project.
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
-
----
-
-## License
-
-Distributed under the **MIT License**. See `LICENSE` for more information.
-
----
-
-## Contact
-
-**Your Name** – [@yourhandle](https://twitter.com) – email@example.com  
-Project Link: [https://github.com](https://github.com)
+- Practice runs generated code and student code on your computer with a time limit and without your API keys, but it is **not a sandbox**. Use it for local demos only, and do not host it publicly without real isolation.
+- The review finds syntax, indentation, undefined-name and unused-code problems. It does not find logic bugs.
+- There is one local student. Supabase storage and sign-in are built and tested (`database/schema.sql`, `docs/supabase_setup.md`) but not connected to the page.
+- Security scanning and the BugsInPy and OWASP benchmarks were not done.
