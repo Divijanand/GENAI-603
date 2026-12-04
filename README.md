@@ -1,6 +1,6 @@
 # CodeMentor AI
 
-A Streamlit app that helps beginner Python programmers find and fix mistakes in their code. CodeMentor AI explains each problem in plain language, gives up to three hints from Gemini, which become more specific as it progresses, stores and categorizes common mistakes made by the user, and creates practice exercises based on the user's past stored mistake patterns.
+A Streamlit app that helps beginner Python programmers find and fix mistakes in their code. CodeMentor AI explains each problem in plain language, gives up to three hints from Gemini, which become more specific as they progress, stores and categorizes common mistakes made by the user, and creates practice exercises based on the user's past stored mistake patterns.
 
 Built for CSC 603 (Generative AI) at San Francisco State University (SFSU) by Ayra Babar, Muhammad Ahmad and Divij Anand.
 
@@ -22,12 +22,12 @@ Built for CSC 603 (Generative AI) at San Francisco State University (SFSU) by Ay
 
 - **Review code.** Write or paste a Python program and get its mistakes along with a plain-language explanation. Syntax and indentation errors are found with Python's own parser (using AST), with all other common issues caught with Ruff.
 - **Three tiered hints.** Each mistake offers a gentle nudge, then the likely cause, and finally specific steps to take. Hints can be requested one at a time.
-- **Resubmit without double-counting.** Fixing and resubmitting the code updates the same session. A mistake that is still present is marked "seen before" and is not counted again.
+- **Resubmit without double-counting.** Fixing and resubmitting the code updates the same session. A mistake that is still present is marked as "seen before" and is not counted again.
 - **Practice.** Generates an exercise for the student's most frequent mistake type based on stored history. The exercise is only shown if its reference solution passes its own tests, and the student can check their own solution against those tests.
-- **My mistakes.** A user has access to a dashboard of total mistakes, percentage of mistakes resolved, average hint level, the most frequent mistake types and new mistakes per day.
+- **My mistakes.** A user has access to a dashboard of their total mistakes, percentage of mistakes resolved, average hint level, the most frequent mistake types, and new mistakes per day.
 
-Without a Gemini key, the app still reviews code and gives hints, using built-in feedback. 
-However, the Practice tab requires a key.
+Without a Gemini API key, the app still reviews code and gives hints, using built-in feedback. 
+However, the Practice tab requires a Gemini API key.
 
 
 ## Functionality
