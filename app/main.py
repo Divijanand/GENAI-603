@@ -340,8 +340,9 @@ h3 { padding-top: 0.75rem !important; }
   color: var(--cm-ink);
 }
 
-/* Code editor: dark charcoal, file label, line numbers */
-.stTextArea [data-baseweb="textarea"] {
+/* Code editor: dark charcoal, file label, line numbers.
+   Newer Streamlit (1.67) has no data-baseweb="textarea", so match its test id too. */
+.stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"]) {
   display: flex;
   flex-direction: column;
   background: var(--cm-editor) !important;
@@ -350,7 +351,7 @@ h3 { padding-top: 0.75rem !important; }
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
 }
-.stTextArea [data-baseweb="textarea"]::before {
+.stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "main.py";
   display: block;
   padding: 0.45rem 0.9rem;
@@ -360,13 +361,13 @@ h3 { padding-top: 0.75rem !important; }
   font: 500 0.75rem/1.2 var(--cm-mono);
   letter-spacing: 0.01em;
 }
-.stTextArea:has(textarea[aria-label^="Submit corrected"]) [data-baseweb="textarea"]::before {
+.stTextArea:has(textarea[aria-label^="Submit corrected"]) :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "main.py  \\2014  corrected";
 }
-.stTextArea:has(textarea[aria-label^="Your solution"]) [data-baseweb="textarea"]::before {
+.stTextArea:has(textarea[aria-label^="Your solution"]) :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "solution.py";
 }
-.stTextArea [data-baseweb="textarea"]:focus-within {
+.stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"]):focus-within {
   border-color: var(--cm-accent) !important;
 }
 .stTextArea [data-baseweb="base-input"] {
