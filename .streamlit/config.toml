@@ -1,0 +1,52 @@
+# Visual theme for CodeMentor AI. Styling only: no behaviour is configured here.
+# Further component styling lives in the "Page styling" section of app/main.py.
+
+[theme]
+base = "light"
+
+# Neutral palette with one muted teal accent.
+primaryColor = "#2f7d78"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7f9"
+textColor = "#1f2933"
+linkColor = "#2f7d78"
+linkUnderline = false
+borderColor = "#dde2e8"
+showWidgetBorder = true
+
+# Typography.
+font = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+codeFont = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
+codeFontSize = "0.84rem"
+codeBackgroundColor = "#eef1f4"
+baseFontSize = 15
+headingFontSizes = ["1.6rem", "1.25rem", "1.08rem", "1rem", "0.95rem", "0.9rem"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+
+# Medium rounded corners.
+baseRadius = "8px"
+buttonRadius = "6px"
+
+# Muted status colours for errors, hints, success and warnings.
+redColor = "#b4473a"
+redBackgroundColor = "#fbf1ef"
+redTextColor = "#8f2f24"
+blueColor = "#2f7d78"
+blueBackgroundColor = "#eef6f5"
+blueTextColor = "#1d4f4b"
+greenColor = "#3c7d55"
+greenBackgroundColor = "#eff6f1"
+greenTextColor = "#245a3a"
+yellowColor = "#a76a12"
+yellowBackgroundColor = "#fbf5e9"
+yellowTextColor = "#6f470c"
+orangeColor = "#b0612b"
+violetColor = "#5f6b7a"
+violetBackgroundColor = "#f1f3f5"
+violetTextColor = "#3d4652"
+grayColor = "#6b7480"
+
+# Charts and tables.
+chartCategoricalColors = ["#2f7d78", "#6b7785", "#9fb3b1", "#c4ccd4", "#45566a"]
+dataframeHeaderBackgroundColor = "#f5f7f9"
+dataframeBorderColor = "#e3e7ec"

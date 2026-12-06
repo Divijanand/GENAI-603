@@ -83,6 +83,24 @@ def test_resubmit_does_not_recount_and_old_buttons_go_away(app):
     assert len(hint_texts(app)) == 1
 
 
+def test_clean_review_offers_a_fresh_start(app):
+    submit(app, "print('hi')\n")
+    assert len(app.text_area) == 1  # nothing to fix, so no correction box
+    assert not [b for b in app.button if b.label == "Resubmit Corrected Code"]
+    click(app, "Start new review")
+    assert app.text_area[0].value == ""
+    assert not app.success
+
+
+def test_fixing_everything_removes_the_correction_box(app):
+    submit(app, "print(unknown_variable)\n")
+    assert not [b for b in app.button if b.label == "Start new review"]
+    resubmit(app, "print('fixed')\n")
+    assert len(app.text_area) == 1
+    assert [s.value for s in app.success]
+    assert [b for b in app.button if b.label == "Start new review"]
+
+
 def test_clean_code_and_syntax_error(app):
     submit(app, "print('hi')\n")
     assert [s.value for s in app.success]

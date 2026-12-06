@@ -13,7 +13,9 @@ From the project root:
 import os
 import sys
 from pathlib import Path
+from html import escape
 from types import SimpleNamespace
+from urllib.parse import quote
 
 # Streamlit puts app/ on the path, not the project root. Add the root so the
 # ai/ and database/ packages import.
@@ -135,11 +137,503 @@ def show_review(result, latest):
 
 
 st.set_page_config(page_title="CodeMentor AI")
-st.title("CodeMentor AI")
-st.write(
-    "CodeMentor AI helps beginner Python programmers review and debug their code. "
-    "Paste a program in the box below, then click Review Code to submit it."
+
+# ---------------------------------------------------------------------------
+# Page styling (visual only). Colours, fonts and radii come from
+# .streamlit/config.toml; this block adds layout and component styling.
+# ---------------------------------------------------------------------------
+# Line numbers for the code boxes, drawn as a background that scrolls with the
+# text. Spacing must match the textarea's 21px line height and 12px top padding.
+_GUTTER_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="21000" '
+    'font-family="Menlo, Consolas, monospace" font-size="12" fill="#6e7681" '
+    'text-anchor="end">'
+    + "".join(f'<text x="32" y="{27 + 21 * n}">{n + 1}</text>' for n in range(999))
+    + "</svg>"
 )
+_PAGE_CSS = """
+<style>
+:root {
+  --cm-accent: #2f7d78;
+  --cm-ink: #1f2933;
+  --cm-muted: #5b6573;
+  --cm-line: #e3e7ec;
+  --cm-panel: #f5f7f9;
+  --cm-editor: #1e2227;
+  --cm-editor-bar: #262b31;
+  --cm-editor-line: #333a42;
+  --cm-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* Shared page geometry: content is 1120px wide, centred */
+:root {
+  --cm-page: 1120px;
+  --cm-gutter: max(1.25rem, calc((100vw - var(--cm-page)) / 2 + 1.25rem));
+  --cm-bar: 56px;
+}
+[data-testid="stAppViewContainer"] { overflow-x: hidden; }
+
+/* Top bar: slim, white, thin divider. Brand and Progress sit on it (see .cm-topbar),
+   and the tabs are lifted into it as the navigation links. */
+[data-testid="stHeader"] {
+  height: var(--cm-bar);
+  background: #ffffff;
+  border-bottom: 1px solid var(--cm-line);
+}
+[data-testid="stDecoration"],
+[data-testid="stAppDeployButton"] { display: none; }
+
+.cm-topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--cm-bar);
+  padding: 0 var(--cm-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 999991;
+  pointer-events: none;
+}
+.cm-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 170px;
+  color: var(--cm-ink);
+  font-weight: 600;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.cm-brand::before, .cm-progress-link::before {
+  content: "";
+  flex: none;
+  background: center / contain no-repeat;
+}
+.cm-brand::before {
+  width: 20px; height: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f7d78' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='16 18 22 12 16 6'/%3E%3Cpolyline points='8 6 2 12 8 18'/%3E%3C/svg%3E");
+}
+.cm-progress-link::before {
+  width: 15px; height: 15px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2933' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='6' y1='20' x2='6' y2='14'/%3E%3Cline x1='12' y1='20' x2='12' y2='8'/%3E%3Cline x1='18' y1='20' x2='18' y2='4'/%3E%3C/svg%3E");
+}
+.cm-progress-link {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  padding: 0 0.8rem;
+  margin-right: max(0px, calc(3.25rem - var(--cm-gutter)));
+  border: 1px solid #cfd6dd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--cm-ink) !important;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none !important;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.cm-progress-link:hover { border-color: var(--cm-accent); color: var(--cm-accent) !important; }
+.cm-progress-link:focus-visible { outline: 2px solid var(--cm-accent); outline-offset: 2px; }
+/* Progress points at the panel on the Review page, so only show it there */
+body:not(:has([data-testid="stTab"]:first-child[aria-selected="true"])) .cm-progress-link {
+  visibility: hidden;
+}
+[data-testid="stElementContainer"]:has(.cm-topbar) { position: absolute; height: 0; margin: 0; }
+
+/* Content width and spacing */
+[data-testid="stMainBlockContainer"] {
+  max-width: var(--cm-page);
+  padding: calc(var(--cm-bar) + 2rem) 1.25rem 4rem;
+}
+
+/* Page headers */
+.cm-page-head { margin: 0 0 0.25rem; }
+.cm-page-head h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--cm-ink);
+  margin: 0 0 0.35rem;
+  padding: 0;
+}
+.cm-page-head p {
+  color: var(--cm-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  max-width: 68ch;
+  margin: 0;
+}
+h2, h3 { color: var(--cm-ink); letter-spacing: -0.005em; }
+h3 { padding-top: 0.75rem !important; }
+[data-testid="stHeaderActionElements"] { display: none; }
+
+/* Navigation: the tabs, placed in the top bar with a muted teal active state */
+[data-testid="stTabs"] [data-baseweb="tab-list"] {
+  position: fixed;
+  top: 0;
+  left: calc(var(--cm-gutter) + 190px);
+  height: var(--cm-bar);
+  z-index: 999992;
+  gap: 0.15rem;
+  background: transparent;
+  overflow: visible;
+}
+[data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
+[data-testid="stTab"] {
+  height: var(--cm-bar);
+  padding: 0 0.8rem;
+  margin: 0;
+  color: var(--cm-muted);
+  background: transparent;
+  transition: color 0.12s ease;
+}
+[data-testid="stTab"] p { font-size: 0.9rem; font-weight: 500; }
+[data-testid="stTab"]:hover { color: var(--cm-ink); }
+[data-testid="stTab"][aria-selected="true"],
+[data-testid="stTab"][aria-selected="true"]:hover { color: var(--cm-accent); }
+[data-testid="stTab"][aria-selected="true"] p { font-weight: 600; }
+[data-testid="stTab"]:focus-visible { outline: 2px solid var(--cm-accent); outline-offset: -6px; border-radius: 6px; }
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+  background-color: var(--cm-accent);
+  height: 2px;
+}
+[data-testid="stTabs"] [data-baseweb="tab-panel"] { padding-top: 0; }
+
+/* Review page: editor column and sidebar */
+.st-key-editor_actions { flex-wrap: wrap; margin-top: -0.25rem; }
+.st-key-side_progress {
+  background: #ffffff;
+  border-color: var(--cm-line) !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  padding: 1rem 1.1rem !important;
+}
+.cm-side-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--cm-ink);
+  margin: 0;
+  scroll-margin-top: calc(var(--cm-bar) + 1rem);
+}
+.cm-side-note { font-size: 0.84rem; color: var(--cm-muted); margin: 0.2rem 0 0; line-height: 1.45; }
+.cm-stats { margin: 0; padding: 0; list-style: none; }
+.cm-stats li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--cm-line);
+  font-size: 0.88rem;
+  color: var(--cm-muted);
+}
+.cm-stats li:first-child { border-top: none; padding-top: 0; }
+.cm-stats strong { color: var(--cm-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-key-side_progress [data-testid="stProgress"] > div > div > div { height: 6px; border-radius: 3px; }
+
+/* Field labels */
+[data-testid="stWidgetLabel"] p {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--cm-ink);
+}
+
+/* Code editor: dark charcoal, file label, line numbers */
+.stTextArea [data-baseweb="textarea"] {
+  display: flex;
+  flex-direction: column;
+  background: var(--cm-editor) !important;
+  border: 1px solid var(--cm-editor-line) !important;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+.stTextArea [data-baseweb="textarea"]::before {
+  content: "main.py";
+  display: block;
+  padding: 0.45rem 0.9rem;
+  background: var(--cm-editor-bar);
+  border-bottom: 1px solid var(--cm-editor-line);
+  color: #c4cad1;
+  font: 500 0.75rem/1.2 var(--cm-mono);
+  letter-spacing: 0.01em;
+}
+.stTextArea:has(textarea[aria-label^="Submit corrected"]) [data-baseweb="textarea"]::before {
+  content: "main.py  \\2014  corrected";
+}
+.stTextArea:has(textarea[aria-label^="Your solution"]) [data-baseweb="textarea"]::before {
+  content: "solution.py";
+}
+.stTextArea [data-baseweb="textarea"]:focus-within {
+  border-color: var(--cm-accent) !important;
+}
+.stTextArea [data-baseweb="base-input"] {
+  background: transparent !important;
+  flex: 1;
+}
+.stTextArea textarea {
+  font-family: var(--cm-mono) !important;
+  font-size: 13.5px !important;
+  line-height: 21px !important;
+  color: #e6edf3 !important;
+  caret-color: #e6edf3;
+  -webkit-text-fill-color: #e6edf3;
+  padding: 12px 14px 12px 52px !important;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 4;
+  background-color: transparent !important;
+  background-image:
+    url("data:image/svg+xml,__GUTTER__"),
+    linear-gradient(to right, #23282e 40px, #333a42 40px, #333a42 41px, transparent 41px);
+  background-repeat: no-repeat, repeat-y;
+  background-attachment: local, local;
+  background-position: 0 0, 0 0;
+}
+.stTextArea textarea::placeholder {
+  color: #6e7681 !important;
+  -webkit-text-fill-color: #6e7681;
+}
+.stTextArea textarea::selection { background: #2f5c5a; }
+
+/* Code display blocks (submitted code, test output) */
+[data-testid="stCode"] pre {
+  background: var(--cm-editor) !important;
+  border: 1px solid var(--cm-editor-line);
+  border-radius: 8px;
+  padding: 0.85rem 1rem !important;
+}
+[data-testid="stCode"] pre code {
+  color: #e6edf3;
+  font-size: 13px;
+  line-height: 1.6;
+}
+[data-testid="stCode"] .token.keyword { color: #e5806b; }
+[data-testid="stCode"] .token.builtin,
+[data-testid="stCode"] .token.function,
+[data-testid="stCode"] .token.class-name { color: #e3c27a; }
+[data-testid="stCode"] .token.string,
+[data-testid="stCode"] .token.triple-quoted-string { color: #9ecb8f; }
+[data-testid="stCode"] .token.number,
+[data-testid="stCode"] .token.boolean { color: #7fb8d4; }
+[data-testid="stCode"] .token.comment { color: #7d8590; font-style: italic; }
+[data-testid="stCode"] .token.operator,
+[data-testid="stCode"] .token.punctuation { color: #b5bcc5; }
+[data-testid="stCode"] .token.decorator { color: #7fb8d4; }
+[data-testid="stCode"] .linenumber,
+[data-testid="stCode"] .react-syntax-highlighter-line-number {
+  color: #6e7681 !important;
+  min-width: 2.25em !important;
+}
+[data-testid="stCode"] button { color: #c4cad1; }
+
+/* A caption directly above a code block reads as that block's file bar */
+[data-testid="stElementContainer"]:has([data-testid="stCaptionContainer"]):has(+ [data-testid="stElementContainer"] [data-testid="stCode"]) {
+  margin-bottom: -1rem;
+}
+[data-testid="stElementContainer"]:has(+ [data-testid="stElementContainer"] [data-testid="stCode"]) [data-testid="stCaptionContainer"] {
+  background: var(--cm-editor-bar) !important;
+  border: 1px solid var(--cm-editor-line);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 0.4rem 0.9rem;
+  opacity: 1 !important;
+  color: #c4cad1 !important;
+}
+[data-testid="stElementContainer"]:has(+ [data-testid="stElementContainer"] [data-testid="stCode"]) [data-testid="stCaptionContainer"] p {
+  color: #c4cad1;
+  font: 500 0.75rem/1.2 var(--cm-mono);
+}
+[data-testid="stElementContainer"]:has([data-testid="stCaptionContainer"]) + [data-testid="stElementContainer"] [data-testid="stCode"] pre {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Captions (attempt summary, notes) */
+[data-testid="stCaptionContainer"] p { color: var(--cm-muted); font-size: 0.84rem; }
+
+/* Buttons */
+.stButton button {
+  min-height: 2.35rem;
+  padding: 0 1rem;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.stButton button p { font-size: 0.9rem; font-weight: 500; }
+[data-testid="stBaseButton-secondary"] {
+  background: #ffffff;
+  border: 1px solid #cfd6dd;
+  color: var(--cm-ink);
+}
+[data-testid="stBaseButton-secondary"]:hover {
+  border-color: var(--cm-accent);
+  color: var(--cm-accent);
+  background: #ffffff;
+}
+[data-testid="stBaseButton-primary"]:hover { background: #276b67; border-color: #276b67; }
+.stButton button:focus-visible { box-shadow: 0 0 0 3px rgba(47, 125, 120, 0.25); }
+
+/* Review results, hints and status messages */
+[data-testid="stAlertContainer"] {
+  border: 1px solid transparent;
+  border-left-width: 3px;
+  border-radius: 6px;
+  padding: 0.7rem 0.95rem;
+}
+[data-testid="stAlertContainer"] p { font-size: 0.92rem; line-height: 1.5; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
+  border-color: #efd3cd; border-left-color: #b4473a;
+}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+  border-color: #d3e6e3; border-left-color: #2f7d78;
+}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
+  border-color: #d3e7da; border-left-color: #3c7d55;
+}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {
+  border-color: #efe1c4; border-left-color: #a76a12;
+}
+[data-testid="stAlertContainer"] code {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(31, 41, 51, 0.08);
+  color: inherit;
+  padding: 0.05rem 0.3rem;
+}
+[data-testid="stMarkdownContainer"] p code { font-size: 0.85em; }
+
+/* Dashboard */
+[data-testid="stMetric"] {
+  background: #ffffff;
+  border: 1px solid var(--cm-line);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+[data-testid="stMetricLabel"] p {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--cm-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-testid="stMetricValue"] {
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--cm-ink);
+}
+[data-testid="stDataFrame"] { border-radius: 8px; }
+
+/* Expanders (technical details, test output, breakdowns) */
+[data-testid="stExpander"] details {
+  border: 1px solid var(--cm-line);
+  border-radius: 8px;
+  background: #ffffff;
+}
+[data-testid="stExpander"] summary p { font-size: 0.9rem; font-weight: 500; }
+[data-testid="stExpander"] summary:hover { color: var(--cm-accent); }
+
+/* Smaller screens */
+/* Tablets: stack the editor and sidebar */
+@media (max-width: 900px) {
+  .st-key-review_layout [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  .st-key-review_layout [data-testid="stColumn"] { min-width: 100% !important; flex: 1 1 100% !important; }
+}
+
+/* Phones: tabs drop below the bar as a full-width row */
+@media (max-width: 720px) {
+  .cm-brand { width: auto; font-size: 0.95rem; }
+  [data-testid="stTabs"] [data-baseweb="tab-list"] {
+    position: relative;
+    top: auto;
+    left: auto;
+    z-index: auto;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0 0 1.25rem;
+    border-bottom: 1px solid var(--cm-line);
+  }
+  [data-testid="stTab"] { flex: 1 1 0; height: 2.75rem; padding: 0 0.25rem; justify-content: center; }
+  [data-testid="stTab"] p { font-size: 0.88rem; white-space: nowrap; }
+}
+
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding: calc(var(--cm-bar) + 1rem) 1rem 3rem; }
+  .cm-page-head h1 { font-size: 1.3rem; }
+  .cm-page-head p { font-size: 0.9rem; }
+  .stTextArea textarea { font-size: 13px !important; }
+  [data-testid="stMetric"] { padding: 0.75rem 0.9rem; }
+}
+</style>
+""".replace("__GUTTER__", quote(_GUTTER_SVG))
+st.html(_PAGE_CSS)
+
+# Page chrome (visual only): top bar, page headers and the Review sidebar.
+_TOPBAR_HTML = """
+<div class="cm-topbar">
+  <span class="cm-brand">
+    CodeMentor AI
+  </span>
+  <a class="cm-progress-link" href="#your-progress" aria-label="Jump to your progress">
+    Progress
+  </a>
+</div>
+"""
+
+EXAMPLE_CODE = """import os
+
+
+def average(numbers):
+    total = 0
+    for n in numbers:
+        total = total + n
+    return total / len(number)
+
+
+scores = [72, 88, 95]
+print("Average:", average(scores))
+"""
+
+
+def _page_head(title, subtitle):
+    return f'<div class="cm-page-head"><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>'
+
+
+def _set_code(text):
+    """Fill or empty the code box (used by Load example and Clear)."""
+    st.session_state.code_input = text
+
+
+def _start_new_review():
+    """Clear the editor and the previous results so the next program starts fresh."""
+    st.session_state.code_input = ""
+    st.session_state.original_review = None
+    st.session_state.corrected_review = None
+    st.session_state.hints = {}
+
+
+def show_review_sidebar():
+    """A short progress summary next to the editor."""
+    stats = tracker.dashboard(USER_ID)
+    total = stats["total_mistakes"]
+    fixed = round(stats["resolve_rate"] * total)
+    latest = st.session_state.corrected_review or st.session_state.original_review
+    reviews = latest["details"]["submission"].attempt_no if latest else 0
+    with st.container(border=True, key="side_progress"):
+        note = (f"You have fixed {fixed} of {total} tracked mistakes." if total
+                else "Review some code to start tracking your progress.")
+        st.html(f'<p class="cm-side-title" id="your-progress">Your progress</p>'
+                f'<p class="cm-side-note">{note}</p>')
+        st.progress(stats["resolve_rate"] if total else 0.0)
+        st.html(
+            '<ul class="cm-stats">'
+            f'<li><span>Reviews this session</span><strong>{reviews}</strong></li>'
+            f'<li><span>Mistakes fixed</span><strong>{stats["resolve_rate"]:.0%}</strong></li>'
+            '</ul>'
+        )
+
 
 # Local variables vanish on the next click. Keep the reviews here or the
 # first result disappears as soon as someone hits Resubmit
@@ -148,16 +642,34 @@ if "original_review" not in st.session_state:
 if "corrected_review" not in st.session_state:
     st.session_state.corrected_review = None
 
-review_tab, practice_tab, dashboard_tab = st.tabs(["Review code", "Practice", "My mistakes"])
+st.html(_TOPBAR_HTML)
+
+review_tab, practice_tab, dashboard_tab = st.tabs(["Review", "Practice", "My Mistakes"])
 
 with review_tab:
+    st.html(_page_head(
+        "Review your Python code",
+        "Get clear, beginner-friendly feedback on your Python code, including mistakes, "
+        "explanations, and suggestions for improvement.",
+    ))
+    with st.container(key="review_layout"):
+        editor_col, side_col = st.columns([2.2, 1], gap="large")
+
+with editor_col:
     code = st.text_area(
         "Enter your Python code below:",
-        height=300,
+        height=360,
         placeholder="Paste your Python code here",
+        key="code_input",
+        label_visibility="collapsed",
     )
 
-    if st.button("Review Code"):
+    with st.container(horizontal=True, horizontal_alignment="right", key="editor_actions"):
+        st.button("Load example", on_click=_set_code, args=(EXAMPLE_CODE,))
+        st.button("Clear", on_click=_set_code, args=("",))
+        review_clicked = st.button("Review Code", type="primary")
+
+    if review_clicked:
         if not code.strip():
             st.warning("Please enter some Python code before requesting a review.")
         else:
@@ -174,19 +686,23 @@ with review_tab:
         # Filled after the resubmit button runs, so it knows if it is still the latest.
         original_area = st.container()
 
-        # Don't ask for a fix until we've actually reviewed something
-        corrected_code = st.text_area(
-            "Submit corrected code:",
-            height=300,
-            placeholder="Paste your corrected Python code here",
-        )
+        # Only ask for a fix while the latest review still lists issues.
+        latest = st.session_state.corrected_review or original
+        if latest["issues"]:
+            corrected_code = st.text_area(
+                "Submit corrected code:",
+                height=300,
+                placeholder="Paste your corrected Python code here",
+            )
 
-        if st.button("Resubmit Corrected Code"):
-            if not corrected_code.strip():
-                st.warning("Please enter your corrected Python code before resubmitting.")
-            else:
-                # Same session, so a repeated mistake is not counted as a new one.
-                st.session_state.corrected_review = review(corrected_code)
+            if st.button("Resubmit Corrected Code", type="primary"):
+                if not corrected_code.strip():
+                    st.warning("Please enter your corrected Python code before resubmitting.")
+                else:
+                    # Same session, so a repeated mistake is not counted as a new one.
+                    st.session_state.corrected_review = review(corrected_code)
+                    if not st.session_state.corrected_review["issues"]:
+                        st.rerun()  # all fixed: redraw without the correction box
 
         corrected = st.session_state.corrected_review
 
@@ -194,17 +710,32 @@ with review_tab:
             st.subheader("Review")
             show_review(original, latest=corrected is None)
             st.caption("Submitted code:")
-            st.code(original["code"], language="python")
+            st.code(original["code"], language="python", line_numbers=True)
 
         if corrected is not None:
             st.subheader("Review of corrected code")
             show_review(corrected, latest=True)
             st.caption("Corrected code:")
-            st.code(corrected["code"], language="python")
+            st.code(corrected["code"], language="python", line_numbers=True)
+
+        if not (corrected or original)["issues"]:
+            st.button("Start new review", type="primary", on_click=_start_new_review)
+
+# Drawn after the review so it counts what was just submitted.
+with side_col:
+    show_review_sidebar()
 
 # Drawn after the review so both tabs include what was just submitted.
 with practice_tab:
+    st.html(_page_head(
+        "Practice",
+        "Short exercises built around the mistake type you make most often.",
+    ))
     show_practice(tracker, USER_ID)
 
 with dashboard_tab:
+    st.html(_page_head(
+        "My mistakes",
+        "Each distinct mistake from your reviews, how often it comes up, and how many you have fixed.",
+    ))
     show_dashboard(tracker, USER_ID)

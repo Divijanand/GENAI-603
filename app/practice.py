@@ -83,7 +83,7 @@ def show_practice(tracker, user_id):
     if not has_key:
         st.info("New exercises need a Gemini key. Add GEMINI_API_KEY to your .env file.")
 
-    if st.button("New exercise", disabled=not has_key):
+    if st.button("New exercise", disabled=not has_key, type="primary"):
         generate(tracker, user_id)
 
     exercise = st.session_state.get("exercise")
@@ -97,7 +97,7 @@ def show_practice(tracker, user_id):
     answer = st.text_area(
         "Your solution:", height=200, key=f"answer-{st.session_state.exercise_no}")
 
-    if st.button("Check my solution"):
+    if st.button("Check my solution", type="primary"):
         if not answer.strip():
             st.warning("Please write your solution first.")
             return
