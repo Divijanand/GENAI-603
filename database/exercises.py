@@ -90,7 +90,7 @@ def parse_exercise(text: str, category: str) -> Exercise:
 
 def _env_without_secrets() -> dict[str, str]:
     """Keep API keys out of the environment of code we did not write ourselves."""
-    secret = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|SUPABASE", re.IGNORECASE)
+    secret = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|SUPABASE|INVITE", re.IGNORECASE)
     return {k: v for k, v in os.environ.items() if not secret.search(k)}
 
 

@@ -10,6 +10,7 @@ import httpx
 import streamlit as st
 from google.genai import errors
 
+from ai.ai_budget import AILimitReached
 from ai.llm_feedback import request_gemini
 from database.exercises import ExerciseError, check_answer, exercise_for_user, count_tests
 
@@ -49,6 +50,8 @@ def generate(tracker, user_id):
     try:
         with st.spinner("Writing an exercise and testing it..."):
             exercise = exercise_for_user(tracker, ask_gemini, user_id)
+    except AILimitReached as error:
+        st.warning(str(error))
     except ExerciseError as error:
         show_problem("Gemini replied, but no exercise passed its own tests. Please try again.", error)
     except errors.APIError as error:

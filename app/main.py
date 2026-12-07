@@ -12,6 +12,7 @@ From the project root:
 
 import logging
 import os
+import secrets
 import sys
 from pathlib import Path
 from html import escape
@@ -26,13 +27,14 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
+from ai import ai_budget  # noqa: E402
 from ai.submission_service import (  # noqa: E402
     MAX_EXPLAINED,
     process_submission,
     refresh_feedback,
     request_session_hint,
 )
-from app import cloud  # noqa: E402
+from app import cloud, invite  # noqa: E402
 from app.dashboard import show_dashboard  # noqa: E402
 from app.logic_bugs import Tracking, recheck_all, show_checks  # noqa: E402
 from app.logic_check import show_logic_check  # noqa: E402
@@ -50,7 +52,12 @@ MIN_PASSWORD = 6
 
 def current_user():
     """Whose history is shown: the signed-in student, otherwise the guest."""
-    return st.session_state.get("signed_in") or GUEST
+    if st.session_state.get("signed_in"):
+        return st.session_state.signed_in
+    if not os.environ.get("INVITE_CODE", "").strip():
+        return GUEST
+    # On a hosted demo, visitors must not share one guest history.
+    return st.session_state.setdefault("guest_id", f"guest-{secrets.token_hex(8)}")
 
 
 def _sign_in(create=False):
@@ -216,6 +223,9 @@ def offer_ai_retry(result):
     """Say when the explanations are the built-in ones, and let the student retry."""
     details = result["details"]
     if not (details.get("ai_unavailable") and os.environ.get("GEMINI_API_KEY")):
+        return
+    if ai_budget.exhausted():
+        st.warning("This demo's AI limit is used up, so these are built-in explanations.")
         return
     st.warning("The AI tutor did not answer, so these are built-in explanations. Check your "
                "internet connection (some Wi-Fi networks need you to sign in first).")
@@ -806,6 +816,10 @@ if "original_review" not in st.session_state:
     st.session_state.original_review = None
 if "corrected_review" not in st.session_state:
     st.session_state.corrected_review = None
+
+if not invite.admitted():
+    invite.show_gate()
+    st.stop()
 
 st.html(_TOPBAR_HTML)
 
