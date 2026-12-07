@@ -17,6 +17,10 @@ from ai.llm_feedback import generate_feedback
 from ai.progressive_hints import select_hint
 
 
+# Explaining hundreds of problems at once helps nobody and makes a huge, costly prompt.
+MAX_EXPLAINED = 8
+
+
 def process_submission(user_id, session_id, user_code, tracker):
     """
     Analyze submitted Python code, track mistakes, and generate feedback.
@@ -33,6 +37,8 @@ def process_submission(user_id, session_id, user_code, tracker):
     """
 
     # Analyze code and record findings in the database.
+    user_code = user_code.encode("utf-8", "replace").decode("utf-8")
+    history = tracker.llm_context(user_id) if tracker.top_mistakes(user_id, 1) else ""
     analysis = analyze_code(user_code)
     findings = convert_to_findings(analysis)
     result = tracker.submit_attempt(session_id, user_id, user_code, findings)
@@ -58,7 +64,7 @@ def process_submission(user_id, session_id, user_code, tracker):
     for fingerprint in selected:
         filtered_issues.append(unique[fingerprint])
 
-    filtered = {"issues": filtered_issues}
+    filtered = {"issues": filtered_issues[:MAX_EXPLAINED], "history": history}
 
     # Generate feedback only when detected issues exist.
     if selected:

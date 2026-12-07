@@ -1,7 +1,9 @@
 """SQLite storage backend: local development and tests, no setup needed."""
 from __future__ import annotations
 
+import functools
 import sqlite3
+import threading
 import uuid
 from datetime import datetime, timezone
 
@@ -32,13 +34,24 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _locked(method):
+    """Run one at a time: every browser tab shares this connection."""
+    @functools.wraps(method)
+    def run(self, *args, **kwargs):
+        with self.lock:
+            return method(self, *args, **kwargs)
+    return run
+
+
 class SqliteRepo:
     def __init__(self, path: str = ":memory:"):
         # Streamlit serves each rerun from a different thread.
+        self.lock = threading.RLock()
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(_SCHEMA)
 
+    @_locked
     def add_session(self, user_id: str, title: str) -> str:
         sid = str(uuid.uuid4())
         self.db.execute(
@@ -48,12 +61,14 @@ class SqliteRepo:
         self.db.commit()
         return sid
 
+    @_locked
     def session_owner(self, session_id: str) -> str | None:
         row = self.db.execute(
             "select user_id from sessions where id=?", (session_id,)
         ).fetchone()
         return row["user_id"] if row else None
 
+    @_locked
     def add_attempt(self, session_id: str, user_id: str, code: str) -> int:
         n = self.db.execute(
             "select coalesce(max(attempt_no),0)+1 from attempts where session_id=?",
@@ -67,6 +82,7 @@ class SqliteRepo:
         self.db.commit()
         return n
 
+    @_locked
     def find_issue(self, session_id: str, fingerprint: str) -> dict | None:
         row = self.db.execute(
             "select * from issues where session_id=? and fingerprint=?",
@@ -74,6 +90,7 @@ class SqliteRepo:
         ).fetchone()
         return dict(row) if row else None
 
+    @_locked
     def add_issue(self, session_id, user_id, category, rule_key, fingerprint,
                   message, attempt_no) -> str:
         iid = str(uuid.uuid4())
@@ -87,6 +104,7 @@ class SqliteRepo:
         self.db.commit()
         return iid
 
+    @_locked
     def reopen_issue(self, issue_id: str, attempt_no: int) -> None:
         self.db.execute(
             "update issues set attempts_seen=attempts_seen+1, last_attempt=?,"
@@ -95,6 +113,7 @@ class SqliteRepo:
         )
         self.db.commit()
 
+    @_locked
     def open_issues(self, session_id: str) -> list[dict]:
         rows = self.db.execute(
             "select id, fingerprint from issues where session_id=? and status='open'",
@@ -102,6 +121,7 @@ class SqliteRepo:
         ).fetchall()
         return [dict(r) for r in rows]
 
+    @_locked
     def resolve_issue(self, issue_id: str) -> None:
         self.db.execute(
             "update issues set status='resolved', resolved_at=? where id=?",
@@ -109,6 +129,7 @@ class SqliteRepo:
         )
         self.db.commit()
 
+    @_locked
     def bump_hint(self, issue_id: str, max_level: int) -> int:
         self.db.execute(
             "update issues set hint_level=min(hint_level+1, ?) where id=?",
@@ -119,6 +140,7 @@ class SqliteRepo:
             "select hint_level from issues where id=?", (issue_id,)
         ).fetchone()[0]
 
+    @_locked
     def user_issues(self, user_id: str) -> list[dict]:
         rows = self.db.execute(
             "select category, attempts_seen, hint_level, status, created_at, resolved_at"
@@ -126,6 +148,7 @@ class SqliteRepo:
         ).fetchall()
         return [dict(r) for r in rows]
 
+    @_locked
     def add_exercise(self, user_id: str, ex, verified: bool) -> str:
         eid = str(uuid.uuid4())
         self.db.execute(
@@ -137,6 +160,7 @@ class SqliteRepo:
         self.db.commit()
         return eid
 
+    @_locked
     def user_exercises(self, user_id: str) -> list[dict]:
         rows = self.db.execute(
             "select * from exercises where user_id=? order by created_at", (user_id,)

@@ -83,3 +83,22 @@ QuixBugs static noise from 6 programs to 1.
 - One run per measure at temperature 0; no repeated runs or confidence intervals.
 - Static-analysis categories only cover syntax, indentation, names and style.
 - Not covered: BugsInPy, OWASP and security scanning (not built).
+
+## Check my logic (QuixBugs, buggy and corrected)
+
+`python benchmarks/logic_check_eval.py path/to/QuixBugs` uses the app's own
+prompt and code runner. Results: `benchmarks/results/logic_check.json`.
+
+| | 40 buggy programs | 40 corrected programs |
+|---|---|---|
+| Tutor reported a problem | 40 | 11 |
+| Programs whose example calls could be run | 30 | 32 |
+| At least one example call failed | 30 of 30 | 8 of 32 |
+
+The first prompt reported 14 of the 40 corrected programs. Telling it to judge
+only intended inputs gave 11; with one run each, that difference may be noise.
+Most remaining alarms are about inputs outside what the program intends (zero,
+negatives, mixed types), so a failing call shows real behaviour but not
+necessarily a mistake. QuixBugs programs are well known and may be in the
+model's training data, so the 40 of 40 is optimistic for new student code.
+

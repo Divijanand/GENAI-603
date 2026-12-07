@@ -27,6 +27,7 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from ai.submission_service import (  # noqa: E402
+    MAX_EXPLAINED,
     process_submission,
     refresh_feedback,
     request_session_hint,
@@ -37,7 +38,19 @@ from app.practice import show_practice  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
 from database.tracker import MistakeTracker  # noqa: E402
 
-USER_ID = "local-user"  # one local student until sign-in is added
+MAX_CODE_CHARS = 20_000  # a beginner program; bigger pastes are slow and costly
+
+
+def current_user():
+    """Whose history is shown. A name keeps students apart; it is not a login."""
+    return st.session_state.get("student", "").strip().lower() or "local-user"
+
+
+def _switch_student():
+    """Never show one student's code, hints or exercise to the next."""
+    _start_new_review()
+    for key in ("session_id", "exercise", "exercise_result", "logic", "logic_goal"):
+        st.session_state.pop(key, None)
 
 
 def explain_syntax_error(error):
@@ -88,7 +101,7 @@ def review(code):
     """Run one submission in the current session and keep what the page needs."""
     session_id = st.session_state.session_id
     with st.spinner("Reviewing your code..."):
-        details = process_submission(USER_ID, session_id, code, tracker)
+        details = process_submission(current_user(), session_id, code, tracker)
 
     lines = {(i["type"], i["message"]): i["line"] for i in details["analysis"]["issues"]}
     issues = {}
@@ -154,7 +167,11 @@ def show_review(result, latest):
     if latest:
         offer_ai_retry(result)
 
-    for issue_id, issue in result["issues"].items():
+    hidden = len(result["issues"]) - MAX_EXPLAINED
+    if hidden > 0:
+        st.info(f"Showing the first {MAX_EXPLAINED} problems. {hidden} more were recorded; "
+                "fix these and resubmit to see the rest.")
+    for issue_id, issue in list(result["issues"].items())[:MAX_EXPLAINED]:
         where = f"Line {issue['line']}" if issue["line"] else "Your code"
         tag = "new" if issue_id in outcome.new else "seen before"
         st.error(f"{where}: {issue['message']} ({issue['category']}, {issue['rule']}, {tag})")
@@ -171,7 +188,7 @@ def show_review(result, latest):
         ):
             try:
                 shown.append(request_session_hint(
-                    tracker, USER_ID, st.session_state.session_id, issue_id, details))
+                    tracker, current_user(), st.session_state.session_id, issue_id, details))
             except (ValueError, PermissionError, KeyError):
                 # e.g. an interrupted resubmit already marked this mistake as fixed
                 st.warning("That mistake is no longer open. Resubmit your code to refresh the list.")
@@ -661,7 +678,7 @@ def _start_new_review():
 
 def show_review_sidebar():
     """A short progress summary next to the editor."""
-    stats = tracker.dashboard(USER_ID)
+    stats = tracker.dashboard(current_user())
     total = stats["total_mistakes"]
     fixed = round(stats["resolve_rate"] * total)
     latest = st.session_state.corrected_review or st.session_state.original_review
@@ -717,6 +734,9 @@ with editor_col:
     if review_clicked:
         if not code.strip():
             st.warning("Please enter some Python code before requesting a review.")
+        elif len(code) > MAX_CODE_CHARS:
+            st.warning("That is too long for a review. Paste one program of up to "
+                       f"{MAX_CODE_CHARS:,} characters.")
         else:
             # The same code sent again (double click, or a click while the first one
             # was still waiting) must not count its mistakes twice.
@@ -724,7 +744,7 @@ with editor_col:
             if not repeat:
                 # A new first submission starts a new debugging session.
                 st.session_state.session_id = tracker.start_session(
-                    USER_ID, code.strip().splitlines()[0][:60])
+                    current_user(), code.strip().splitlines()[0][:60])
                 st.session_state.session_code = code.strip()
                 st.session_state.hints = {}
                 st.session_state.original_review = None
@@ -750,6 +770,8 @@ with editor_col:
             if st.button("Resubmit Corrected Code", type="primary"):
                 if not corrected_code.strip():
                     st.warning("Please enter your corrected Python code before resubmitting.")
+                elif len(corrected_code) > MAX_CODE_CHARS:
+                    st.warning(f"Keep it under {MAX_CODE_CHARS:,} characters.")
                 elif corrected_code != (st.session_state.corrected_review or {}).get("code"):
                     # Same session, so a repeated mistake is not counted as a new one.
                     result = safe_review(corrected_code)
@@ -777,6 +799,8 @@ with editor_col:
 
 # Drawn after the review so it counts what was just submitted.
 with side_col:
+    st.text_input("Your name (keeps your history separate)", max_chars=40,
+                  key="student", on_change=_switch_student, placeholder="local-user")
     show_review_sidebar()
 
 # Drawn after the review so both tabs include what was just submitted.
@@ -785,11 +809,11 @@ with practice_tab:
         "Practice",
         "Short exercises built around the mistake type you make most often.",
     ))
-    show_practice(tracker, USER_ID)
+    show_practice(tracker, current_user())
 
 with dashboard_tab:
     st.html(_page_head(
         "My mistakes",
         "Each distinct mistake from your reviews, how often it comes up, and how many you have fixed.",
     ))
-    show_dashboard(tracker, USER_ID)
+    show_dashboard(tracker, current_user())

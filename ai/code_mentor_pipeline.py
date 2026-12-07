@@ -72,6 +72,17 @@ def ast_analysis(user_code):
             }
         )
 
+    except (RecursionError, MemoryError):
+        ast_errors.append(
+            {
+                "source": "AST",
+                "type": "syntax",
+                "category": categorize("SyntaxError"),
+                "line": 1,
+                "message": "this code is nested too deeply for Python to read",
+            }
+        )
+
     return ast_errors
 
 
@@ -107,6 +118,8 @@ def ruff_analysis(user_code):
         input=user_code,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
     # ruff exit codes 0 and 1 indicate normal completion.
@@ -170,7 +183,12 @@ def analyze_code(user_code):
 
     # run both static analyzers on the submitted source code.
     ast_errors = ast_analysis(user_code)
-    ruff_errors = ruff_analysis(user_code)
+    try:
+        ruff_errors = ruff_analysis(user_code)
+    except subprocess.CalledProcessError:
+        if not ast_errors:
+            raise
+        ruff_errors = []  # Ruff itself crashes on absurdly nested code
 
     # combine their findings into a single result for the application.
     code_errors = combine_errors(ast_errors, ruff_errors)
