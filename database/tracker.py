@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from .repo_sqlite import SqliteRepo
@@ -55,7 +56,11 @@ class MistakeTracker:
             raise PermissionError("session does not belong to this user")
         for f in findings:
             validate(f.category)
+        # One whole submission at a time, so two tabs cannot interleave their steps.
+        with getattr(self.repo, "lock", None) or nullcontext():
+            return self._record(session_id, user_id, code, findings)
 
+    def _record(self, session_id, user_id, code, findings) -> SubmitResult:
         n = self.repo.add_attempt(session_id, user_id, code)
         result = SubmitResult(attempt_no=n)
         seen = set()

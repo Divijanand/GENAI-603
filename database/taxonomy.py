@@ -28,6 +28,13 @@ RULE_TO_CATEGORY = {
     "F841": "style",  # unused variable
     "I": "style",     # import sorting
     "B": "logic",
+    "A0": "name",     # shadowing a built-in
+    "PL": "logic",
+    "CM001": "logic",
+    "CM002": "index_bounds",
+    "CM003": "type",
+    "CM004": "logic",
+    "CM005": "logic",
     "E": "style",
     "W": "style",
 }

@@ -16,13 +16,17 @@ import json
 import subprocess
 import sys
 
+from ai.beginner_checks import beginner_checks
 from database.taxonomy import categorize
 
 # Ruff's default rule set changes between versions (0.17 added import sorting,
 # upgrade and simplification rules), and personal config files change it too.
 # Fix the rules so every machine reports the same beginner-relevant problems:
-# E4/E7/E9 (imports, statements, syntax) and F (pyflakes: unused or undefined names).
-RUFF_RULES = "E4,E7,E9,F"
+# E4/E7/E9 (imports, statements, syntax) and F (pyflakes: unused or undefined names),
+# plus common beginner traps: mutable default (B006), a comparison or value that does
+# nothing (B015, B018), shadowing a built-in name (A001, A002), else after a loop that
+# cannot break (PLW0120), assigning or comparing a name with itself (PLW0127, PLR0124).
+RUFF_RULES = "E4,E7,E9,F,B006,B015,B018,A001,A002,PLW0120,PLW0127,PLR0124"
 
 
 def ast_analysis(user_code):
@@ -72,6 +76,17 @@ def ast_analysis(user_code):
             }
         )
 
+    except (RecursionError, MemoryError):
+        ast_errors.append(
+            {
+                "source": "AST",
+                "type": "syntax",
+                "category": categorize("SyntaxError"),
+                "line": 1,
+                "message": "this code is nested too deeply for Python to read",
+            }
+        )
+
     return ast_errors
 
 
@@ -107,6 +122,8 @@ def ruff_analysis(user_code):
         input=user_code,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
     # ruff exit codes 0 and 1 indicate normal completion.
@@ -170,7 +187,19 @@ def analyze_code(user_code):
 
     # run both static analyzers on the submitted source code.
     ast_errors = ast_analysis(user_code)
-    ruff_errors = ruff_analysis(user_code)
+    try:
+        ruff_errors = ruff_analysis(user_code)
+    except subprocess.CalledProcessError:
+        if not ast_errors:
+            raise
+        ruff_errors = []  # Ruff itself crashes on absurdly nested code
+
+    if ast_errors:
+        # One broken bracket makes Ruff report follow-on errors on later lines.
+        # Python's own error is the one to fix, so count the mistake once.
+        ruff_errors = [e for e in ruff_errors if e["type"] != "invalid-syntax"]
+    else:
+        ast_errors = beginner_checks(user_code)
 
     # combine their findings into a single result for the application.
     code_errors = combine_errors(ast_errors, ruff_errors)

@@ -60,6 +60,46 @@ FALLBACK_TEMPLATES = {
             "3": "Use the diagnostic message to identify missing or incorrect syntax and repair the affected statement.",
         },
     },
+    "CM001": {
+        "explanation": "This loop may never stop, because nothing inside it changes its condition.",
+        "hints": {
+            "1": "Ask yourself what would make this loop end.",
+            "2": "Check whether any line inside the loop changes the values in the condition.",
+            "3": "Update a value from the condition inside the loop, or add a break.",
+        },
+    },
+    "CM002": {
+        "explanation": "The loop goes one step past the end of the list.",
+        "hints": {
+            "1": "Work out the last index the loop uses.",
+            "2": "A list of length n has indexes 0 to n - 1.",
+            "3": "Remove the extra 1 from the range.",
+        },
+    },
+    "CM003": {
+        "explanation": "Python cannot join text and a number with +.",
+        "hints": {
+            "1": "Look at the types on both sides of the +.",
+            "2": "One side is text and the other is a number.",
+            "3": "Convert the number with str(), or use an f-string.",
+        },
+    },
+    "CM004": {
+        "explanation": "Dividing by zero stops the program.",
+        "hints": {
+            "1": "Look at what you are dividing by.",
+            "2": "The right side of the division is zero.",
+            "3": "Use a different divisor, or check for zero first.",
+        },
+    },
+    "CM005": {
+        "explanation": "This line works out a value, but the result is never saved or returned.",
+        "hints": {
+            "1": "Ask where the result of this line goes.",
+            "2": "Nothing stores or returns the value it calculates.",
+            "3": "Return the value, or assign it to a variable that you use.",
+        },
+    },
 }
 
 
