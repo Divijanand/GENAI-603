@@ -21,6 +21,7 @@ Built for CSC 603 (Generative AI) at San Francisco State University (SFSU) by Ay
 ## Features
 
 - **Review code.** Write or paste a Python program and get its mistakes along with a plain-language explanation. Syntax and indentation errors are found with Python's own parser (using AST), with all other common issues caught with Ruff.
+- **Check my logic.** When code passes those checks, the student can ask Gemini whether it has a logic or runtime bug, and get up to three hints. Gemini is called only on the click, the code is not run, and the answer is not counted as a tracked mistake.
 - **Three tiered hints.** Each mistake offers a gentle nudge, then the likely cause, and finally specific steps to take. Hints can be requested one at a time.
 - **Resubmit without double-counting.** Fixing and resubmitting the code updates the same session. A mistake that is still present is marked as "seen before" and is not counted again.
 - **Practice.** Generates an exercise for the student's most frequent mistake type based on stored history. The exercise is only shown if its reference solution passes its own tests, and the student can check their own solution against those tests.
@@ -205,6 +206,6 @@ Results are in [docs/evaluation.md](docs/evaluation.md):
 ## Limitations
 
 - Practice runs generated code and student code on your computer with a time limit and without your API keys, but it is **not a sandbox**. Use it for local demos only, and do not host it publicly without real isolation.
-- The review finds syntax, indentation, undefined-name and unused-code problems. It does not find logic bugs.
+- The review finds syntax, indentation, undefined-name and unused-code problems. Logic bugs are only covered by the optional **Check my logic** button, which is the model's opinion, can be wrong, needs a Gemini key and is limited to 4,000 characters.
 - There is one local student. Supabase storage and sign-in are built and tested (`database/schema.sql`, `docs/supabase_setup.md`) but not connected to the page.
 - Security scanning and the BugsInPy and OWASP benchmarks were not done.

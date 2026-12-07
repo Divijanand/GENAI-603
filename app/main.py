@@ -32,6 +32,7 @@ from ai.submission_service import (  # noqa: E402
     request_session_hint,
 )
 from app.dashboard import show_dashboard  # noqa: E402
+from app.logic_check import show_logic_check  # noqa: E402
 from app.practice import show_practice  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
 from database.tracker import MistakeTracker  # noqa: E402
@@ -144,7 +145,10 @@ def show_review(result, latest):
         f"{len(outcome.repeated)} seen before, {len(outcome.resolved)} fixed."
     )
     if not result["issues"]:
-        st.success("No issues found by the syntax and lint checks.")
+        st.success("No issues found by the syntax and lint checks. "
+                   "They cannot tell whether your code does what you meant.")
+        if latest:
+            show_logic_check(result["code"])
         return
 
     if latest:
