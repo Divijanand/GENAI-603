@@ -16,6 +16,7 @@ from ai.ai_budget import AILimitReached
 from ai.run_calls import run_calls
 from app.logic_bugs import make_bug
 from app.practice import ask_gemini, show_problem
+from app.proof import proof
 
 MAX_CODE_CHARS = 4000
 MAX_GOAL_CHARS = 300
@@ -102,8 +103,7 @@ def show_evidence(runs, problem_found):
         else:
             st.info("Your code was fine on ordinary inputs, but differs on an unusual one. "
                     "Decide whether it should handle this.")
-        st.code(f"{first['call']}\nexpected: {first['expected']}\nyour code: {first['got']}",
-                language="text")
+        st.html(proof(first["call"], first["expected"], first["got"]))
     elif level == "doubtful":
         st.info("The AI tutor suspects a problem, but your code gave the expected result "
                 f"on all {len(runs)} example calls, so treat the hints with doubt.")

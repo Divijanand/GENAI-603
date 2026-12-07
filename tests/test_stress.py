@@ -100,7 +100,8 @@ def test_logic_check_shows_the_failing_call(app, monkeypatch):  # noqa: F811
     app.run()
     submit(app, "def add(a, b):\n    return a - b\n")
     click(app, "Check my logic")  # the model says fine, running it says otherwise
-    assert any("add(5, 2)" in c.value and "your code: 3" in c.value for c in app.code)
+    assert any("add(5, 2)" in h.proto.body and 'class="cm-got">3<' in h.proto.body
+               for h in app.get("html"))
 
 
 def sign_in(at, name, password):
