@@ -1,8 +1,8 @@
 """Run a student's functions on example calls, to check the AI tutor's claims.
 
 Only plain JSON values from the model are passed in; no model-written code runs.
-The student's code does run, in a temporary folder with a time limit and without
-API keys. That is not a sandbox.
+The student's code does run, in a temporary folder with a time limit, without API
+keys and behind database/guard.py (no network or outside files). Not a sandbox.
 """
 import ast
 import json
@@ -11,10 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from database.exercises import _env_without_secrets
+from database.exercises import GUARD, _env_without_secrets
 
 RUNNER = '''
-import copy, json, math
+import copy, json, math, os
 calls = json.load(open("calls.json", encoding="utf-8"))
 results = []
 
@@ -31,6 +31,8 @@ def save(call, ok, got):
     json.dump(results, open("results.json", "w", encoding="utf-8"))
 
 try:
+    import guard
+    guard.install(os.getcwd())
     import solution
 except BaseException as error:
     save(0, False, f"stopped with {type(error).__name__}: {error}")
@@ -55,6 +57,7 @@ def run_calls(code, calls, timeout=5.0):
         Path(folder, "solution.py").write_text(code, encoding="utf-8")
         Path(folder, "calls.json").write_text(json.dumps(calls), encoding="utf-8")
         Path(folder, "run.py").write_text(RUNNER, encoding="utf-8")
+        Path(folder, "guard.py").write_text(GUARD.read_text(encoding="utf-8"), encoding="utf-8")
         timed_out = False
         try:
             subprocess.run([sys.executable, "run.py"], cwd=folder, timeout=timeout,
@@ -75,5 +78,6 @@ def run_calls(code, calls, timeout=5.0):
         arguments = ", ".join(repr(a) for a in call["args"])
         results.append({"call": f"{call['function']}({arguments})",
                         "expected": repr(call["expected"]),
-                        "got": row["got"], "ok": row["ok"]})
+                        "got": row["got"], "ok": row["ok"],
+                        "typical": call.get("typical") is not False})
     return results

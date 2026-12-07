@@ -13,7 +13,7 @@ from pathlib import Path
 from common import parallel, pct, save, use_gemini_key
 
 from ai.run_calls import run_calls
-from app.logic_check import MAX_CODE_CHARS, build_prompt, parse_reply
+from app.logic_check import MAX_CODE_CHARS, build_prompt, parse_reply, verdict
 from app.practice import ask_gemini
 
 
@@ -29,6 +29,7 @@ def check(args):
         return row
     if runs and runs[0]["got"].startswith("stopped with"):
         runs = []  # needs a helper file the app would not have either
+    row.update(level=verdict(runs, reply["problem_found"]))
     row.update(model_flagged=reply["problem_found"], calls_run=len(runs),
                calls_failed=sum(not r["ok"] for r in runs))
     return row
@@ -41,6 +42,8 @@ def summarize(rows):
         part = [r for r in good if r["buggy"] is buggy]
         out[name] = {
             "programs": len(part),
+            "levels": {k: sum(r["level"] == k for r in part)
+                       for k in ("bug", "edge", "doubtful", "unproven", "clean")},
             "model_flagged": sum(r["model_flagged"] for r in part),
             "runnable": sum(r["calls_run"] > 0 for r in part),
             "a_call_failed": sum(r["calls_failed"] > 0 for r in part),
@@ -63,6 +66,7 @@ def main():
     save("logic_check.json", {"summary": summary, "rows": rows})
     for name in ("buggy", "correct"):
         s = summary[name]
+        print(f"{name}: levels {s['levels']}")
         print(f"{name}: model flagged {pct(s['model_flagged'], s['programs'])}; "
               f"ran {s['runnable']}, a call failed in {pct(s['a_call_failed'], s['runnable'])}")
     print("errors:", summary["errors"])

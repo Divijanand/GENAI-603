@@ -3,21 +3,36 @@
     "errors": 0,
     "buggy": {
       "programs": 40,
+      "levels": {
+        "bug": 25,
+        "edge": 6,
+        "doubtful": 2,
+        "unproven": 7,
+        "clean": 0
+      },
       "model_flagged": 40,
-      "runnable": 30,
-      "a_call_failed": 30
+      "runnable": 33,
+      "a_call_failed": 31
     },
     "correct": {
       "programs": 40,
-      "model_flagged": 11,
-      "runnable": 32,
-      "a_call_failed": 8
+      "levels": {
+        "bug": 4,
+        "edge": 5,
+        "doubtful": 2,
+        "unproven": 1,
+        "clean": 28
+      },
+      "model_flagged": 10,
+      "runnable": 33,
+      "a_call_failed": 9
     }
   },
   "rows": [
     {
       "program": "bitcount",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 1,
       "calls_failed": 1
@@ -25,6 +40,7 @@
     {
       "program": "bitcount",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -32,6 +48,7 @@
     {
       "program": "breadth_first_search",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -39,13 +56,15 @@
     {
       "program": "breadth_first_search",
       "buggy": false,
-      "model_flagged": true,
+      "level": "clean",
+      "model_flagged": false,
       "calls_run": 0,
       "calls_failed": 0
     },
     {
       "program": "bucketsort",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -53,13 +72,15 @@
     {
       "program": "bucketsort",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
-      "calls_run": 3,
+      "calls_run": 2,
       "calls_failed": 0
     },
     {
       "program": "depth_first_search",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -67,6 +88,7 @@
     {
       "program": "depth_first_search",
       "buggy": false,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -74,6 +96,7 @@
     {
       "program": "detect_cycle",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -81,6 +104,7 @@
     {
       "program": "detect_cycle",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 0,
       "calls_failed": 0
@@ -88,6 +112,7 @@
     {
       "program": "find_first_in_sorted",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 2
@@ -95,6 +120,7 @@
     {
       "program": "find_first_in_sorted",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -102,13 +128,15 @@
     {
       "program": "find_in_sorted",
       "buggy": true,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 1
     },
     {
       "program": "find_in_sorted",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -116,13 +144,15 @@
     {
       "program": "flatten",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
-      "calls_run": 0,
-      "calls_failed": 0
+      "calls_run": 3,
+      "calls_failed": 3
     },
     {
       "program": "flatten",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 0,
       "calls_failed": 0
@@ -130,6 +160,7 @@
     {
       "program": "gcd",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -137,6 +168,7 @@
     {
       "program": "gcd",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -144,6 +176,7 @@
     {
       "program": "get_factors",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 2
@@ -151,6 +184,7 @@
     {
       "program": "get_factors",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -158,6 +192,7 @@
     {
       "program": "hanoi",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 2
@@ -165,6 +200,7 @@
     {
       "program": "hanoi",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -172,6 +208,7 @@
     {
       "program": "is_valid_parenthesization",
       "buggy": true,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 1
@@ -179,6 +216,7 @@
     {
       "program": "is_valid_parenthesization",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -186,27 +224,31 @@
     {
       "program": "kheapsort",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
-      "calls_run": 0,
-      "calls_failed": 0
+      "calls_run": 3,
+      "calls_failed": 3
     },
     {
       "program": "kheapsort",
       "buggy": false,
+      "level": "bug",
       "model_flagged": false,
-      "calls_run": 0,
-      "calls_failed": 0
-    },
-    {
-      "program": "knapsack",
-      "buggy": true,
-      "model_flagged": true,
-      "calls_run": 3,
+      "calls_run": 2,
       "calls_failed": 2
     },
     {
       "program": "knapsack",
+      "buggy": true,
+      "level": "bug",
+      "model_flagged": true,
+      "calls_run": 3,
+      "calls_failed": 3
+    },
+    {
+      "program": "knapsack",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -214,13 +256,15 @@
     {
       "program": "kth",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 1
     },
     {
       "program": "kth",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -228,20 +272,23 @@
     {
       "program": "lcs_length",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 3
+      "calls_failed": 2
     },
     {
       "program": "lcs_length",
       "buggy": false,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 1
+      "calls_failed": 2
     },
     {
       "program": "levenshtein",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -249,6 +296,7 @@
     {
       "program": "levenshtein",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -256,13 +304,15 @@
     {
       "program": "lis",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 1
     },
     {
       "program": "lis",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -270,6 +320,7 @@
     {
       "program": "longest_common_subsequence",
       "buggy": true,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 1
@@ -277,6 +328,7 @@
     {
       "program": "longest_common_subsequence",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -284,27 +336,31 @@
     {
       "program": "max_sublist_sum",
       "buggy": true,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 1
     },
     {
       "program": "max_sublist_sum",
       "buggy": false,
+      "level": "edge",
       "model_flagged": true,
-      "calls_run": 3,
+      "calls_run": 2,
       "calls_failed": 1
     },
     {
       "program": "mergesort",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 3
     },
     {
       "program": "mergesort",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -312,34 +368,39 @@
     {
       "program": "minimum_spanning_tree",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
-      "calls_run": 2,
-      "calls_failed": 2
+      "calls_run": 0,
+      "calls_failed": 0
     },
     {
       "program": "minimum_spanning_tree",
       "buggy": false,
+      "level": "bug",
       "model_flagged": false,
-      "calls_run": 2,
-      "calls_failed": 2
+      "calls_run": 1,
+      "calls_failed": 1
     },
     {
       "program": "next_palindrome",
       "buggy": true,
+      "level": "edge",
+      "model_flagged": true,
+      "calls_run": 3,
+      "calls_failed": 1
+    },
+    {
+      "program": "next_palindrome",
+      "buggy": false,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 2
     },
     {
-      "program": "next_palindrome",
-      "buggy": false,
-      "model_flagged": false,
-      "calls_run": 3,
-      "calls_failed": 0
-    },
-    {
       "program": "next_permutation",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -347,6 +408,7 @@
     {
       "program": "next_permutation",
       "buggy": false,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 1
@@ -354,6 +416,7 @@
     {
       "program": "pascal",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 2
@@ -361,6 +424,7 @@
     {
       "program": "pascal",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -368,6 +432,7 @@
     {
       "program": "possible_change",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -375,6 +440,7 @@
     {
       "program": "possible_change",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -382,6 +448,7 @@
     {
       "program": "powerset",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -389,13 +456,15 @@
     {
       "program": "powerset",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
-      "calls_run": 3,
+      "calls_run": 2,
       "calls_failed": 0
     },
     {
       "program": "quicksort",
       "buggy": true,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 1
@@ -403,6 +472,7 @@
     {
       "program": "quicksort",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -410,6 +480,7 @@
     {
       "program": "reverse_linked_list",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -417,41 +488,47 @@
     {
       "program": "reverse_linked_list",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
-      "calls_run": 1,
+      "calls_run": 0,
       "calls_failed": 0
     },
     {
       "program": "rpn_eval",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 3
     },
     {
       "program": "rpn_eval",
       "buggy": false,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
-      "calls_failed": 2
+      "calls_failed": 1
     },
     {
       "program": "shortest_path_length",
       "buggy": true,
+      "level": "doubtful",
       "model_flagged": true,
-      "calls_run": 0,
+      "calls_run": 2,
       "calls_failed": 0
     },
     {
       "program": "shortest_path_length",
       "buggy": false,
+      "level": "doubtful",
       "model_flagged": true,
-      "calls_run": 1,
+      "calls_run": 2,
       "calls_failed": 0
     },
     {
       "program": "shortest_path_lengths",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -459,6 +536,7 @@
     {
       "program": "shortest_path_lengths",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 0,
       "calls_failed": 0
@@ -466,20 +544,23 @@
     {
       "program": "shortest_paths",
       "buggy": true,
+      "level": "doubtful",
       "model_flagged": true,
-      "calls_run": 0,
+      "calls_run": 1,
       "calls_failed": 0
     },
     {
       "program": "shortest_paths",
       "buggy": false,
+      "level": "doubtful",
       "model_flagged": true,
-      "calls_run": 0,
+      "calls_run": 2,
       "calls_failed": 0
     },
     {
       "program": "shunting_yard",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -487,6 +568,7 @@
     {
       "program": "shunting_yard",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -494,6 +576,7 @@
     {
       "program": "sieve",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -501,6 +584,7 @@
     {
       "program": "sieve",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 3,
       "calls_failed": 0
@@ -508,6 +592,7 @@
     {
       "program": "sqrt",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 1,
       "calls_failed": 1
@@ -515,6 +600,7 @@
     {
       "program": "sqrt",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 2,
       "calls_failed": 0
@@ -522,6 +608,7 @@
     {
       "program": "subsequences",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -529,13 +616,15 @@
     {
       "program": "subsequences",
       "buggy": false,
-      "model_flagged": true,
+      "level": "clean",
+      "model_flagged": false,
       "calls_run": 3,
-      "calls_failed": 3
+      "calls_failed": 0
     },
     {
       "program": "to_base",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -543,6 +632,7 @@
     {
       "program": "to_base",
       "buggy": false,
+      "level": "edge",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 1
@@ -550,6 +640,7 @@
     {
       "program": "topological_ordering",
       "buggy": true,
+      "level": "unproven",
       "model_flagged": true,
       "calls_run": 0,
       "calls_failed": 0
@@ -557,6 +648,7 @@
     {
       "program": "topological_ordering",
       "buggy": false,
+      "level": "clean",
       "model_flagged": false,
       "calls_run": 0,
       "calls_failed": 0
@@ -564,6 +656,7 @@
     {
       "program": "wrap",
       "buggy": true,
+      "level": "bug",
       "model_flagged": true,
       "calls_run": 3,
       "calls_failed": 3
@@ -571,8 +664,9 @@
     {
       "program": "wrap",
       "buggy": false,
+      "level": "edge",
       "model_flagged": true,
-      "calls_run": 1,
+      "calls_run": 2,
       "calls_failed": 1
     }
   ]

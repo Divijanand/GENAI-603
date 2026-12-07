@@ -11,7 +11,8 @@ python benchmarks/simulated_learners.py --seed-demo codementor.db   # demo histo
 ```
 
 Run on 2026-12-01 with `gemini-3.5-flash` at temperature 0. Numbers below are from the
-run after the Ruff rules were fixed to `E4,E7,E9,F` (see the end of section 3).
+run after the Ruff rules were fixed to `E4,E7,E9,F` (see the end of section 3). The static
+rows in section 1 were rerun on 2026-12-06 after more beginner checks were added.
 
 ## 1. QuixBugs: a program with one real bug (40 programs)
 
@@ -21,9 +22,9 @@ version passes (40 of 40). Then, for each buggy program:
 
 | | Result |
 |---|---|
-| **CodeMentor today (AST + Ruff)** flagged anything | 1 of 40 (2%) |
-| ...with a finding on the buggy line | 0 of 40 |
-| ...noise: findings on the *corrected* program | 1 of 40 (2%), a star-import warning |
+| **CodeMentor today (AST + Ruff)** flagged anything | 2 of 40 (5%) |
+| ...with a finding on the buggy line | 1 of 40 |
+| ...noise: findings on the *corrected* program | 2 of 40 (5%): a star import and a shadowed built-in |
 
 | **Baseline: Gemini asked for three tiered hints from the code alone** | Points to the bug | Gives away the exact fix |
 |---|---|---|
@@ -81,7 +82,8 @@ QuixBugs static noise from 6 programs to 1.
 - Hints and exercises were graded by the same model that wrote them.
 - QuixBugs bugs are single-line and the programs are short; 40 programs is a small sample.
 - One run per measure at temperature 0; no repeated runs or confidence intervals.
-- Static-analysis categories only cover syntax, indentation, names and style.
+- Static checks cover syntax, names, unused code and a few visible runtime mistakes, not
+  whether the program does what was meant.
 - Not covered: BugsInPy, OWASP and security scanning (not built).
 
 ## Check my logic (QuixBugs, buggy and corrected)
@@ -89,16 +91,20 @@ QuixBugs static noise from 6 programs to 1.
 `python benchmarks/logic_check_eval.py path/to/QuixBugs` uses the app's own
 prompt and code runner. Results: `benchmarks/results/logic_check.json`.
 
-| | 40 buggy programs | 40 corrected programs |
+| What the student sees | 40 buggy programs | 40 corrected programs |
 |---|---|---|
-| Tutor reported a problem | 40 | 11 |
-| Programs whose example calls could be run | 30 | 32 |
-| At least one example call failed | 30 of 30 | 8 of 32 |
+| Warning: an ordinary input gave a wrong result | 25 | 4 |
+| Warning: suspected, nothing could be run | 7 | 1 |
+| Soft note: only an unusual input differs | 6 | 5 |
+| Soft note: suspected, but the calls passed | 2 | 2 |
+| Nothing found | 0 | 28 |
 
-The first prompt reported 14 of the 40 corrected programs. Telling it to judge
-only intended inputs gave 11; with one run each, that difference may be noise.
-Most remaining alarms are about inputs outside what the program intends (zero,
-negatives, mixed types), so a failing call shows real behaviour but not
-necessarily a mistake. QuixBugs programs are well known and may be in the
-model's training data, so the 40 of 40 is optimistic for new student code.
+So a loud warning appeared for 32 of 40 bugs and 5 of 40 correct programs, and no
+buggy program came out clean.
 
+Tried and rejected: a second, sceptical Gemini call to veto warnings. It dismissed
+none of the 12 warnings on corrected programs, so it was removed.
+
+Caveats: one run per prompt, and the prompt was adjusted while looking at these same
+programs, so the numbers are optimistic. QuixBugs is well known and may be in the
+model's training data.

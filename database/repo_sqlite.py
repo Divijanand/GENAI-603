@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import functools
+import hashlib
+import hmac
+import os
 import sqlite3
 import threading
 import uuid
@@ -27,7 +30,13 @@ create table if not exists exercises (
     id text primary key, user_id text not null, category text not null,
     prompt text not null, reference_solution text not null, tests text not null,
     verified int not null default 0, created_at text not null);
+create table if not exists users (
+    name text primary key, salt blob not null, password_hash blob not null);
 """
+
+
+def _hash(password: str, salt: bytes) -> bytes:
+    return hashlib.scrypt(password.encode("utf-8", "replace"), salt=salt, n=2**14, r=8, p=1)
 
 
 def _now() -> str:
@@ -50,6 +59,19 @@ class SqliteRepo:
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(_SCHEMA)
+
+    @_locked
+    def sign_in(self, name: str, password: str) -> str:
+        """"created" for a new name, "ok" for the right password, else "wrong"."""
+        row = self.db.execute("select * from users where name=?", (name,)).fetchone()
+        if row is None:
+            salt = os.urandom(16)
+            self.db.execute("insert into users values (?,?,?)",
+                            (name, salt, _hash(password, salt)))
+            self.db.commit()
+            return "created"
+        matches = hmac.compare_digest(row["password_hash"], _hash(password, row["salt"]))
+        return "ok" if matches else "wrong"
 
     @_locked
     def add_session(self, user_id: str, title: str) -> str:

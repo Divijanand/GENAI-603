@@ -5,9 +5,11 @@ import threading
 import pytest
 
 import ai.llm_feedback
+from ai.code_mentor_pipeline import analyze_code
 from ai.run_calls import run_calls
 from ai.submission_service import MAX_EXPLAINED, process_submission
 from app import practice
+from app.logic_check import verdict
 from database.repo_sqlite import SqliteRepo
 from database.tracker import Finding, MistakeTracker
 from tests.test_app import app, click, metrics, submit  # noqa: F401  (fixture)
@@ -101,18 +103,86 @@ def test_logic_check_shows_the_failing_call(app, monkeypatch):  # noqa: F811
     assert any("add(5, 2)" in c.value and "your code: 3" in c.value for c in app.code)
 
 
-def test_each_name_has_its_own_history(app):  # noqa: F811
-    name = lambda: next(t for t in app.text_input if t.key == "student")  # noqa: E731
-    name().set_value("Ada").run()
+def sign_in(at, name, password):
+    # Both boxes are in one form, so they are sent together with the click.
+    next(t for t in at.text_input if t.key == "name").set_value(name)
+    next(t for t in at.text_input if t.key == "password").set_value(password)
+    click(at, "Sign in or create")
+
+
+def notes(at):
+    return " ".join(c.value for c in at.caption)
+
+
+def test_each_account_has_its_own_history_and_needs_its_password(app):  # noqa: F811
+    sign_in(app, "Ada", "example-pass-1")
     submit(app, "print(missing)\n")
     assert metrics(app)["Mistakes tracked"] == "1"
-    name().set_value("Bob").run()
+    click(app, "Sign out")
     assert not metrics(app) and app.text_area[0].value == ""
-    name().set_value(" ADA ").run()
+    sign_in(app, "ada", "not-the-password")
+    assert "does not match" in notes(app) and not metrics(app)
+    sign_in(app, " ADA ", "example-pass-1")
     assert metrics(app)["Mistakes tracked"] == "1"
+
+
+def test_weak_or_reserved_sign_ins_are_refused(app):  # noqa: F811
+    for name, password in (("bo", "123"), ("local-user", "example-pass-1"), ("", "example-pass-1")):
+        sign_in(app, name, password)
+        assert "Enter a name and a password" in notes(app)
+
+
+def test_passwords_are_not_stored_as_text(tmp_path):
+    repo = SqliteRepo(str(tmp_path / "a.db"))
+    assert repo.sign_in("ada", "example-pass-1") == "created"
+    assert b"example-pass-1" not in (tmp_path / "a.db").read_bytes()
 
 
 def test_oversized_paste_is_refused(app):  # noqa: F811
     submit(app, "x = 1\n" * 5000)
     assert any("too long" in w.value for w in app.warning)
     assert not metrics(app)
+
+
+@pytest.mark.parametrize("body", [
+    "return open(PATH).read()",
+    "import os; os.remove(PATH)",
+    "import subprocess; return subprocess.run(['cmd', '/c', 'ver'])",
+    "import socket; return socket.socket()",
+    "import ctypes",
+], ids=["read", "delete", "program", "network", "ctypes"])
+def test_run_code_cannot_reach_outside_its_folder(tmp_path, body):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("keep me")
+    code = f"PATH = {str(secret)!r}\ndef f():\n    {body}\n"
+    [run] = run_calls(code, [{"function": "f", "args": [], "expected": 0}])
+    assert "PermissionError" in run["got"]
+    assert secret.read_text() == "keep me"
+
+
+def test_only_unusual_inputs_failing_is_not_called_a_bug():
+    def run(ok, typical):
+        return {"ok": ok, "typical": typical}
+
+    assert verdict([run(False, True)], False) == "bug"
+    assert verdict([run(True, True), run(False, False)], True) == "edge"
+    assert verdict([run(True, True)], True) == "doubtful"
+    assert verdict([], True) == "unproven"
+    assert verdict([run(True, True)], False) == "clean"
+
+
+@pytest.mark.parametrize("code, rules", [
+    ("i = 0\nwhile i < 5:\n    print(i)\n", ["CM001"]),
+    ("n = 3\nwhile n > 0:\n    n -= 1\n", []),
+    ("q = [1]\nwhile q:\n    q.pop()\n", []),
+    ("a = [1]\nfor i in range(len(a) + 1):\n    print(a[i])\n", ["CM002"]),
+    ("a = [1]\nfor i in range(len(a) + 1):\n    print(i)\n", []),
+    ("age = 5\nprint('age ' + age)\n", ["CM003"]),
+    ("age = 5\nage = str(age)\nprint('age ' + age)\n", []),
+    ("print(1 / 0)\n", ["CM004"]),
+    ("def add(a, b):\n    a + b\n", ["CM005"]),
+    ("x = [1, 2\ny = 3\n", ["syntax"]),
+], ids=["endless", "countdown", "queue", "past-end", "index-only", "text-number",
+        "converted", "zero", "thrown-away", "one-bracket-one-mistake"])
+def test_beginner_checks(code, rules):
+    assert [i["type"] for i in analyze_code(code)["issues"]] == rules

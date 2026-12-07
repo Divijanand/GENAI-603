@@ -21,8 +21,8 @@ Built for CSC 603 (Generative AI) at San Francisco State University (SFSU) by Ay
 ## Features
 
 - **Review code.** Write or paste a Python program and get its mistakes along with a plain-language explanation. Syntax and indentation errors are found with Python's own parser (using AST), with all other common issues caught with Ruff.
-- **Check my logic.** When code passes those checks, the student can ask Gemini whether it has a logic or runtime bug, and get up to three hints. The tutor also proposes example calls, and the student's functions are run on them to check its claim (5 second limit, not a sandbox). Gemini is called only on the click and the answer is not counted as a tracked mistake.
-- **Separate histories.** Typing a name keeps each student's mistakes and exercises apart (a name, not a login).
+- **Check my logic.** When code passes those checks, the student can ask Gemini whether it has a logic or runtime bug, and get up to three hints. The tutor also proposes example calls, and the student's functions are run on them to check its claim (5 second limit; network and your files are blocked, but it is not a sandbox). A warning is loud only when an ordinary input fails. Gemini is called only on the click and the answer is not counted as a tracked mistake.
+- **Sign-in.** A name and password give each student a private history, stored locally with a salted hash. Without signing in, everyone shares a guest history.
 - **Memory.** Reviews send Gemini a short summary of the student's top three past mistake types, never the full history.
 - **Three tiered hints.** Each mistake offers a gentle nudge, then the likely cause, and finally specific steps to take. Hints can be requested one at a time.
 - **Resubmit without double-counting.** Fixing and resubmitting the code updates the same session. A mistake that is still present is marked as "seen before" and is not counted again.
@@ -201,14 +201,14 @@ The tests do not call Gemini, with or without a key in `.env`.
 Results are in [docs/evaluation.md](docs/evaluation.md):
 
 - **QuixBugs (40 programs, one real bug each):** Static analysis found almost none of them, since logic bugs need more than AST and Ruff. A Gemini hint baseline pointed at the bug by the second hint every time.
-- **Check my logic on QuixBugs:** it flagged all 40 buggy programs, and also 11 of the 40 corrected ones, mostly over unusual inputs. Treat its warnings as leads, not verdicts.
+- **Check my logic on QuixBugs:** a loud warning for 32 of 40 bugs and a soft note for the other 8; a loud warning also appeared on 5 of 40 corrected programs. Treat warnings as leads, not verdicts.
 - **Exercise generator:** Every generated exercise passed its own tests; about 7 in 10 were judged on target by a second Gemini call.
 - **Simulated learners:** 30 simulated students check that the tracker never double-counts, escalates hints correctly and finds each student's main weakness. **These are simulated, not a user study.**
 
 
 ## Limitations
 
-- Practice runs generated code and student code on your computer with a time limit and without your API keys, but it is **not a sandbox**. Use it for local demos only, and do not host it publicly without real isolation.
-- The review finds syntax, indentation, undefined-name and unused-code problems. Logic bugs are only covered by the optional **Check my logic** button, which is the model's opinion, can be wrong, needs a Gemini key and is limited to 4,000 characters.
-- Students are told apart only by the name they type; there is no password. Supabase storage and sign-in are built and tested (`database/schema.sql`, `docs/supabase_setup.md`) but not connected to the page.
+- Practice and Check my logic run code on your computer with a time limit, without your API keys, and with network, new programs and outside files blocked. The block runs inside the same Python, so it is **not a sandbox**. Use it for local demos only, and do not host it publicly without real isolation.
+- The review finds syntax, indentation, name and unused-code problems, plus a few visible runtime mistakes (endless loop, loop past the end, text plus number, divide by zero, unused result, mutable default). Logic bugs are only covered by the optional **Check my logic** button, which is the model's opinion, can be wrong, needs a Gemini key and is limited to 4,000 characters.
+- Sign-in is local to one computer, with no password reset or lockout. Supabase storage and sign-in are built and tested (`database/schema.sql`, `docs/supabase_setup.md`) but not connected to the page.
 - Security scanning and the BugsInPy and OWASP benchmarks were not done.

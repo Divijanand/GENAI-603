@@ -25,6 +25,9 @@ from typing import Callable
 
 from .taxonomy import CATEGORIES
 
+GUARD = Path(__file__).with_name("guard.py")
+CONFTEST = "import os\nimport guard\nguard.install(os.path.dirname(os.path.abspath(__file__)))\n"
+
 LLM = Callable[[str], str]
 
 CATEGORY_FOCUS = {
@@ -96,6 +99,8 @@ def verify_exercise(ex: Exercise, timeout: float = 10.0) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory() as d:
         Path(d, "solution.py").write_text(ex.reference_solution, encoding="utf-8")
         Path(d, "test_solution.py").write_text(ex.tests, encoding="utf-8")
+        Path(d, "guard.py").write_text(GUARD.read_text(encoding="utf-8"), encoding="utf-8")
+        Path(d, "conftest.py").write_text(CONFTEST, encoding="utf-8")
         try:
             proc = subprocess.run(
                 # No -I: isolated mode hides user-level packages, so a pytest installed

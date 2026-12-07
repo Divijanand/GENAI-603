@@ -41,9 +41,53 @@ from database.tracker import MistakeTracker  # noqa: E402
 MAX_CODE_CHARS = 20_000  # a beginner program; bigger pastes are slow and costly
 
 
+GUEST = "local-user"  # shared history for anyone who has not signed in
+MIN_PASSWORD = 6
+
+
 def current_user():
-    """Whose history is shown. A name keeps students apart; it is not a login."""
-    return st.session_state.get("student", "").strip().lower() or "local-user"
+    """Whose history is shown: the signed-in student, otherwise the guest."""
+    return st.session_state.get("signed_in") or GUEST
+
+
+def _sign_in():
+    name = st.session_state.get("name", "").strip().lower()
+    password = st.session_state.get("password", "")
+    st.session_state.password = ""
+    if not name or name == GUEST or len(password) < MIN_PASSWORD:
+        st.session_state.account_note = (
+            f"Enter a name and a password of at least {MIN_PASSWORD} characters.")
+        return
+    outcome = tracker.repo.sign_in(name, password)
+    if outcome == "wrong":
+        st.session_state.account_note = "That password does not match this name."
+        return
+    _switch_student()
+    st.session_state.signed_in = name
+    st.session_state.account_note = (
+        "New account created. Use this password next time." if outcome == "created" else "")
+
+
+def _sign_out():
+    _switch_student()
+    st.session_state.signed_in = None
+    st.session_state.account_note = ""
+
+
+def show_account():
+    """Sign in to keep a private history; works without it as a shared guest."""
+    name = st.session_state.get("signed_in")
+    if name:
+        st.caption(f"Signed in as {name}")
+        st.button("Sign out", on_click=_sign_out)
+    else:
+        # A form sends both boxes together with the click, or when Enter is pressed.
+        with st.expander("Sign in to keep your own history"), st.form("account", border=False):
+            st.text_input("Name", max_chars=40, key="name")
+            st.text_input("Password", type="password", max_chars=128, key="password")
+            st.form_submit_button("Sign in or create", on_click=_sign_in)
+    if st.session_state.get("account_note"):
+        st.caption(st.session_state.account_note)
 
 
 def _switch_student():
@@ -799,8 +843,7 @@ with editor_col:
 
 # Drawn after the review so it counts what was just submitted.
 with side_col:
-    st.text_input("Your name (keeps your history separate)", max_chars=40,
-                  key="student", on_change=_switch_student, placeholder="local-user")
+    show_account()
     show_review_sidebar()
 
 # Drawn after the review so both tabs include what was just submitted.

@@ -41,7 +41,10 @@ value, plain JSON values as arguments, and the result a correct version returns.
 If there are no such functions, use an empty list.
 
 Return JSON only: {{"problem_found": true or false, "hints": ["1", "2", "3"],
-"calls": [{{"function": "name", "args": [1, 2], "expected": 3}}]}}
+"calls": [{{"function": "name", "args": [1, 2], "expected": 3, "typical": true}}]}}
+Set "typical" to true only for an ordinary input that any user of the function
+would try. Zero, empty, negative, very large or mixed-type inputs are false.
+Include at least one typical call.
 If there is a bug, give three hints about the most important one: first a gentle
 nudge, then the likely cause and where it is, then the steps to fix it. Never
 write the corrected code. If there is no bug, "hints" is an empty list."""
@@ -65,19 +68,43 @@ def parse_reply(text):
     return {"problem_found": True, "hints": hints, "calls": calls}
 
 
+def verdict(runs, problem_found):
+    """How loudly to warn, judged by what really happened when the code ran.
+
+    "bug":      an ordinary input gave the wrong result.
+    "edge":     only unusual inputs differ; the student decides if that matters.
+    "doubtful": the model suspects something the calls did not show.
+    "unproven": the model suspects something and nothing could be run.
+    "clean":    nothing found.
+    """
+    failed = [r for r in runs if not r["ok"]]
+    if any(r["typical"] for r in failed):
+        return "bug"
+    if failed:
+        return "edge"
+    if problem_found:
+        return "doubtful" if runs else "unproven"
+    return "clean"
+
+
 def show_evidence(runs, problem_found):
     """What really happened when the code ran, next to what the model claimed."""
-    failed = [r for r in runs if not r["ok"]]
-    if failed:
-        first = failed[0]
-        st.warning("Running your code found a difference. Check that the expected value "
-                   "is what you meant.")
+    level = verdict(runs, problem_found)
+    if level in ("bug", "edge"):
+        failed = [r for r in runs if not r["ok"]]
+        first = next((r for r in failed if r["typical"]), failed[0])
+        if level == "bug":
+            st.warning("Running your code on an ordinary input gave an unexpected result. "
+                       "Check that the expected value is what you meant.")
+        else:
+            st.info("Your code was fine on ordinary inputs, but differs on an unusual one. "
+                    "Decide whether it should handle this.")
         st.code(f"{first['call']}\nexpected: {first['expected']}\nyour code: {first['got']}",
                 language="text")
-    elif problem_found and runs:
-        st.warning("The AI tutor suspects a problem, but your code gave the expected result "
-                   f"on all {len(runs)} example calls, so treat the hints with doubt.")
-    elif problem_found:
+    elif level == "doubtful":
+        st.info("The AI tutor suspects a problem, but your code gave the expected result "
+                f"on all {len(runs)} example calls, so treat the hints with doubt.")
+    elif level == "unproven":
         st.warning("The AI tutor thinks something may not work as you intend. "
                    "This was not confirmed by running your code.")
     elif runs:
@@ -104,7 +131,7 @@ def show_logic_check(code):
     saved = st.session_state.get("logic")
     if saved is None or saved["asked"] != (code, goal):
         st.caption("This asks the AI tutor, then runs your functions on this computer "
-                   "with a 5 second limit to check its answer.")
+                   "with a 5 second limit to check its answer. Network and your files are blocked.")
         if not st.button("Check my logic"):
             return
         try:
