@@ -1,0 +1,258 @@
+{
+  "cases": 1230,
+  "codementor": {
+    "score": 0.0,
+    "tpr": 0.0,
+    "fpr": 0.0,
+    "categories": {
+      "cmdi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "codeinj": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "deserialization": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "hash": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "ldapi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "pathtraver": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "redirect": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "securecookie": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "sqli": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "trustbound": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "weakrand": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xpathi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xss": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xxe": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      }
+    },
+    "files_with_any_finding": 1230
+  },
+  "ruff_s": {
+    "score": 22.9,
+    "tpr": 0.467,
+    "fpr": 0.238,
+    "categories": {
+      "cmdi": {
+        "tpr": 1.0,
+        "fpr": 1.0
+      },
+      "codeinj": {
+        "tpr": 1.0,
+        "fpr": 1.0
+      },
+      "deserialization": {
+        "tpr": 1.0,
+        "fpr": 0.333
+      },
+      "hash": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "ldapi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "pathtraver": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "redirect": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "securecookie": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "sqli": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "trustbound": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "weakrand": {
+        "tpr": 0.545,
+        "fpr": 0.0
+      },
+      "xpathi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xss": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xxe": {
+        "tpr": 1.0,
+        "fpr": 1.0
+      }
+    }
+  },
+  "gemini_sample": {
+    "score": 70.8,
+    "tpr": 0.958,
+    "fpr": 0.25,
+    "categories": {
+      "cmdi": {
+        "tpr": 1.0,
+        "fpr": 0.25
+      },
+      "codeinj": {
+        "tpr": 1.0,
+        "fpr": 0.25
+      },
+      "deserialization": {
+        "tpr": 1.0,
+        "fpr": 0.333
+      },
+      "hash": {
+        "tpr": 0.667,
+        "fpr": 0.0
+      },
+      "ldapi": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "pathtraver": {
+        "tpr": 1.0,
+        "fpr": 0.75
+      },
+      "redirect": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "securecookie": {
+        "tpr": 0.75,
+        "fpr": 0.0
+      },
+      "sqli": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "trustbound": {
+        "tpr": 1.0,
+        "fpr": 0.5
+      },
+      "weakrand": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "xpathi": {
+        "tpr": 1.0,
+        "fpr": 0.75
+      },
+      "xss": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "xxe": {
+        "tpr": 1.0,
+        "fpr": 0.667
+      }
+    },
+    "cases": 106,
+    "unusable_replies": 6
+  },
+  "ruff_s_same_sample": {
+    "score": 24.4,
+    "tpr": 0.482,
+    "fpr": 0.238,
+    "categories": {
+      "cmdi": {
+        "tpr": 1.0,
+        "fpr": 1.0
+      },
+      "codeinj": {
+        "tpr": 1.0,
+        "fpr": 1.0
+      },
+      "deserialization": {
+        "tpr": 1.0,
+        "fpr": 0.333
+      },
+      "hash": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "ldapi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "pathtraver": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "redirect": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "securecookie": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "sqli": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "trustbound": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "weakrand": {
+        "tpr": 0.75,
+        "fpr": 0.0
+      },
+      "xpathi": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xss": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "xxe": {
+        "tpr": 1.0,
+        "fpr": 1.0
+      }
+    }
+  }
+}

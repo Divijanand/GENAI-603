@@ -1,0 +1,439 @@
+{
+  "summary": {
+    "sampled": 40,
+    "projects": 17,
+    "errors": 1,
+    "static_on_changed_line": 1,
+    "logic_flagged_buggy": 27,
+    "logic_same_defect": 6,
+    "logic_flagged_fixed": 22
+  },
+  "rows": [
+    {
+      "project": "PySnooper",
+      "bug": "3",
+      "function": "get_write_function",
+      "file": "pysnooper/pysnooper.py",
+      "static_on_changed_line": true,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": true,
+      "hint2": "In the elif branch, open() references 'output_path', but the parameter passed to the outer function is named 'output'. This will raise a NameError when the inner write function is called."
+    },
+    {
+      "project": "ansible",
+      "bug": "15",
+      "function": "map_obj_to_commands",
+      "file": "lib/ansible/modules/network/eos/eos_eapi.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "Accessing keys directly with square brackets like `want['http']` or `have['http']` will raise a `KeyError` if that key is omitted from either dictionary, even though `needs_update('http_port')` triggered the block."
+    },
+    {
+      "project": "black",
+      "bug": "16",
+      "function": "gen_python_files_in_dir",
+      "file": "black.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": false,
+      "hint2": "Calling `child.resolve()` resolves all symbolic links in the child path. If `root` contains symlinks or is not resolved, `child.resolve().relative_to(root)` will raise a `ValueError` because the resolved path structure won't match `root`."
+    },
+    {
+      "project": "cookiecutter",
+      "bug": "1",
+      "function": "generate_context",
+      "file": "cookiecutter/generate.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "fastapi",
+      "bug": "9",
+      "function": "get_body_field",
+      "file": "fastapi/dependencies/utils.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": false,
+      "hint2": "Field objects (like Pydantic's `ModelField`) store their parameter metadata in the `field_info` attribute rather than `schema`. Accessing `f.schema` retrieves the `schema()` method rather than the `FieldInfo` instance, causing checks like `isinstance(f.schema, params.File)` and `getattr(first_param.schema, ...)` to fail silently."
+    },
+    {
+      "project": "httpie",
+      "bug": "3",
+      "function": "Session.update_headers",
+      "file": "httpie/sessions.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "In Python 3, header values in dictionaries are typically strings (`str`), which do not have a `.decode()` method. Calling `value.decode('utf8')` on a string will raise an `AttributeError` at runtime."
+    },
+    {
+      "project": "keras",
+      "bug": "22",
+      "function": "InputLayer.__init__",
+      "file": "keras/engine/input_layer.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "luigi",
+      "bug": "25",
+      "function": "S3CopyToTable.run",
+      "file": "luigi/contrib/redshift.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "matplotlib",
+      "bug": "9",
+      "function": "PolarAxes.draw",
+      "file": "lib/matplotlib/projections/polar.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When radial limits are inverted or get_rsign() is negative, rmin can end up greater than rmax. Unlike the angle bounds, rmin and rmax are never swapped when rmin > rmax."
+    },
+    {
+      "project": "pandas",
+      "bug": "60",
+      "function": "_Rolling_and_Expanding.apply",
+      "file": "pandas/core/window/rolling.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When `func` is not present in `self._numba_func_cache`, `generate_numba_apply_func` creates `apply_func`, but it is never saved to the cache dictionary."
+    },
+    {
+      "project": "sanic",
+      "bug": "4",
+      "function": "Request.url_for",
+      "file": "sanic/request.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "error": "JSONDecodeError"
+    },
+    {
+      "project": "scrapy",
+      "bug": "29",
+      "function": "request_httprepr",
+      "file": "scrapy/utils/request.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": false,
+      "hint2": "On line 8, `parsed.hostname` is used to build the Host header. `hostname` only returns the host portion of the URL and strips out any port number."
+    },
+    {
+      "project": "spacy",
+      "bug": "4",
+      "function": "read_conllx",
+      "file": "spacy/cli/converters/conllu2json.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When a block contains only comment lines, repeatedly calling `lines.pop(0)` eventually leaves `lines` empty. Evaluating `lines[0]` on an empty list causes an `IndexError`."
+    },
+    {
+      "project": "thefuck",
+      "bug": "26",
+      "function": "get_new_command",
+      "file": "thefuck/rules/vagrant_up.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": true,
+      "hint2": "When `len(cmds) < 3`, `machine` remains an empty string `\"\"`. Concatenating `\"vagrant up \" + machine` produces `\"vagrant up \"` with an extra trailing space."
+    },
+    {
+      "project": "tornado",
+      "bug": "11",
+      "function": "HTTP1Connection._read_body",
+      "file": "tornado/http1connection.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "The check 'if code == 204:' misses other status codes that cannot have a response body, such as 304 (Not Modified) and 1xx informational responses. If a 304 response includes a Content-Length header (e.g. for caching info), the program will attempt to read body bytes that will never be sent."
+    },
+    {
+      "project": "tqdm",
+      "bug": "1",
+      "function": "tenumerate",
+      "file": "tqdm/contrib/__init__.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": true,
+      "hint2": "In `return enumerate(tqdm_class(iterable, start, **tqdm_kwargs))`, `start` is being passed as the second argument to `tqdm_class` instead of to `enumerate`. As a result, `enumerate` receives only one argument and defaults to starting at `0`."
+    },
+    {
+      "project": "youtube-dl",
+      "bug": "24",
+      "function": "_match_one",
+      "file": "youtube_dl/utils.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When `actual_value` is `None`, the function returns `m.group('none_inclusive')`. This evaluates to `None` or a string like `'?'`, rather than a boolean `True` or `False`."
+    },
+    {
+      "project": "ansible",
+      "bug": "1",
+      "function": "verify_collections",
+      "file": "lib/ansible/galaxy/collection.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "black",
+      "bug": "4",
+      "function": "EmptyLineTracker.maybe_empty_lines",
+      "file": "black.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When `self.previous_after` is greater than `before`, performing `before -= self.previous_after` causes `before` to become a negative number."
+    },
+    {
+      "project": "cookiecutter",
+      "bug": "3",
+      "function": "read_user_choice",
+      "file": "cookiecutter/prompt.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "fastapi",
+      "bug": "6",
+      "function": "request_body_to_args",
+      "file": "fastapi/dependencies/utils.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "Before the loop begins, `field_info` is retrieved for `required_params[0]`. Inside the loop, `field_info` is never updated when iterating over subsequent fields."
+    },
+    {
+      "project": "httpie",
+      "bug": "4",
+      "function": "HTTPRequest.headers",
+      "file": "httpie/models.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "keras",
+      "bug": "36",
+      "function": "separable_conv1d",
+      "file": "keras/backend/tensorflow_backend.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "In Python, using the `+` operator between a tuple and an integer (such as `(1, 1) + strides`) causes a `TypeError` at runtime."
+    },
+    {
+      "project": "luigi",
+      "bug": "30",
+      "function": "TaskProcess.run",
+      "file": "luigi/worker.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": true,
+      "hint2": "The code inside the inner `finally` block always runs, even when an exception is raised. Because `status` is `None` at that moment, `status != SUSPENDED` evaluates to `True`, causing success events and `on_success()` to run before the failure handler catches the exception."
+    },
+    {
+      "project": "matplotlib",
+      "bug": "26",
+      "function": "_make_getset_interval",
+      "file": "lib/matplotlib/axis.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": false,
+      "hint2": "When `oldmin` and `oldmax` are equal (e.g. an initial range of `(0, 0)`), `oldmin < oldmax` evaluates to `False`. This causes the code to execute the `else` branch, which accidentally inverts the interval into `(max, min)`."
+    },
+    {
+      "project": "pandas",
+      "bug": "141",
+      "function": "RangeIndex.get_indexer",
+      "file": "pandas/core/indexes/range.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": true,
+      "hint2": "When `self.step < 0`, calculating `start = self.stop - self.step` assumes that `self.stop` falls exactly on a step boundary. If it does not, `start` will not equal the true last element in the range, leading to incorrect indexing results."
+    },
+    {
+      "project": "sanic",
+      "bug": "1",
+      "function": "Sanic.register_named_middleware",
+      "file": "sanic/app.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "scrapy",
+      "bug": "15",
+      "function": "_safe_ParseResult",
+      "file": "scrapy/utils/url.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": false,
+      "hint2": "A URL's `netloc` component often includes port numbers or user credentials (such as `user:pass@host:8080`). Applying the `'idna'` codec directly to the entire `netloc` string will cause a `UnicodeError` runtime crash because characters like `:` and `@` are invalid in IDNA domain labels."
+    },
+    {
+      "project": "spacy",
+      "bug": "5",
+      "function": "Language.evaluate",
+      "file": "spacy/language.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "thefuck",
+      "bug": "14",
+      "function": "Fish._get_overridden_aliases",
+      "file": "thefuck/shells/fish.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": true,
+      "same_defect": false
+    },
+    {
+      "project": "tornado",
+      "bug": "13",
+      "function": "HTTP1Connection._can_keep_alive",
+      "file": "tornado/http1connection.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": false,
+      "same_defect": false
+    },
+    {
+      "project": "tqdm",
+      "bug": "6",
+      "function": "tqdm.__len__",
+      "file": "tqdm/_tqdm.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": true,
+      "same_defect": false
+    },
+    {
+      "project": "youtube-dl",
+      "bug": "28",
+      "function": "_htmlentity_transform",
+      "file": "youtube_dl/utils.py",
+      "static_on_changed_line": false,
+      "flagged": false,
+      "flagged_fixed": true,
+      "same_defect": false
+    },
+    {
+      "project": "ansible",
+      "bug": "3",
+      "function": "DistributionFiles.parse_distribution_file_Debian",
+      "file": "lib/ansible/module_utils/facts/system/distribution.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "Using direct indexing like `collected_facts['distribution_release']` will raise a `KeyError` if `'distribution_release'` is not present in `collected_facts`."
+    },
+    {
+      "project": "black",
+      "bug": "20",
+      "function": "format_file_in_place",
+      "file": "black.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "You are referencing the parameter instance 'write_back' instead of the Enum class 'WriteBack' when checking '.YES' and '.DIFF', which causes an AttributeError at runtime."
+    },
+    {
+      "project": "fastapi",
+      "bug": "3",
+      "function": "serialize_response",
+      "file": "fastapi/routing.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "The condition `if is_coroutine:` is inverted: when `is_coroutine` is `True`, `field.validate` is called directly on the main event loop thread, whereas when `is_coroutine` is `False`, it uses `run_in_threadpool`."
+    },
+    {
+      "project": "keras",
+      "bug": "9",
+      "function": "process_list_block",
+      "file": "docs/autogen.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When ending_point is found via docstring.find('\\n\\n', starting_point), slicing up to ending_point - 1 cuts off the final character of the block right before the double newline."
+    },
+    {
+      "project": "luigi",
+      "bug": "33",
+      "function": "Task.get_param_values",
+      "file": "luigi/task.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": false,
+      "same_defect": true,
+      "hint2": "Filtering `params` with `if p.significant` excludes non-significant parameters from positional argument matching. This causes positional arguments to be assigned to the wrong parameters or fail with an `UnknownParameterException`."
+    },
+    {
+      "project": "matplotlib",
+      "bug": "7",
+      "function": "LightSource.shade_rgb",
+      "file": "lib/matplotlib/colors.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "When formatting the error message, `lookup.keys` is referenced directly as a method object rather than being called."
+    },
+    {
+      "project": "pandas",
+      "bug": "143",
+      "function": "RangeIndex.get_indexer",
+      "file": "pandas/core/indexes/range.py",
+      "static_on_changed_line": false,
+      "flagged": true,
+      "flagged_fixed": true,
+      "same_defect": false,
+      "hint2": "In the `else` block, `start` is computed as `self.stop - self.step`. When `(self.stop - self.start)` is not evenly divisible by `self.step`, this formula gives a number that was never an element in `self`."
+    }
+  ]
+}
