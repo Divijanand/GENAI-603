@@ -86,6 +86,20 @@ class MistakeTracker:
                 result.resolved.append(row["id"])
         return result
 
+    def add_finding(self, session_id: str, user_id: str, f: Finding, attempt_no: int) -> str:
+        """Record a mistake found after its attempt was saved. Never counts it twice."""
+        if self.repo.session_owner(session_id) != user_id:
+            raise PermissionError("session does not belong to this user")
+        validate(f.category)
+        with getattr(self.repo, "lock", None) or nullcontext():
+            existing = self.repo.find_issue(session_id, f.fingerprint)
+            if existing is None:
+                return self.repo.add_issue(session_id, user_id, f.category, f.rule_key,
+                                           f.fingerprint, f.message, attempt_no)
+            if existing["status"] != "open":
+                self.repo.reopen_issue(existing["id"], attempt_no)
+            return existing["id"]
+
     def next_hint_level(self, issue_id: str) -> int:
         """Escalate nudge -> guided -> fix, one level per request, capped at 3."""
         return self.repo.bump_hint(issue_id, MAX_HINT_LEVEL)

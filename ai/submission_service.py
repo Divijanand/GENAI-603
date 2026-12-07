@@ -21,7 +21,7 @@ from ai.progressive_hints import select_hint
 MAX_EXPLAINED = 8
 
 
-def process_submission(user_id, session_id, user_code, tracker):
+def process_submission(user_id, session_id, user_code, tracker, extra=()):
     """
     Analyze submitted Python code, track mistakes, and generate feedback.
 
@@ -30,6 +30,8 @@ def process_submission(user_id, session_id, user_code, tracker):
         session_id (str): The student's existing coding session.
         user_code (str): The submitted Python code.
         tracker (MistakeTracker): The tracker instance to use.
+        extra (list): Findings from elsewhere (a logic bug still present) to
+            record with this attempt. They get no feedback here.
 
     Returns:
         dict: Analysis results, findings, submission outcome,
@@ -41,7 +43,7 @@ def process_submission(user_id, session_id, user_code, tracker):
     history = tracker.llm_context(user_id) if tracker.top_mistakes(user_id, 1) else ""
     analysis = analyze_code(user_code)
     findings = convert_to_findings(analysis)
-    result = tracker.submit_attempt(session_id, user_id, user_code, findings)
+    result = tracker.submit_attempt(session_id, user_id, user_code, [*findings, *extra])
 
     # Map fingerprints to original diagnostic dictionaries.
     unique = {}

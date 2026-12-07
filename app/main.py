@@ -34,6 +34,7 @@ from ai.submission_service import (  # noqa: E402
 )
 from app import cloud  # noqa: E402
 from app.dashboard import show_dashboard  # noqa: E402
+from app.logic_bugs import Tracking, recheck_all, show_checks  # noqa: E402
 from app.logic_check import show_logic_check  # noqa: E402
 from app.practice import show_practice  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
@@ -183,7 +184,8 @@ def review(code):
     """Run one submission in the current session and keep what the page needs."""
     session_id = st.session_state.session_id
     with st.spinner("Reviewing your code..."):
-        details = process_submission(current_user(), session_id, code, tracker)
+        checks, still_there = recheck_all(code)
+        details = process_submission(current_user(), session_id, code, tracker, still_there)
 
     lines = {(i["type"], i["message"]): i["line"] for i in details["analysis"]["issues"]}
     issues = {}
@@ -195,7 +197,8 @@ def review(code):
             "message": finding.message,
             "line": lines.get((finding.rule_key, finding.message)),
         })
-    return {"code": code, "details": details, "issues": issues}
+    return {"code": code, "details": details, "issues": issues, "logic": checks,
+            "open_logic_bug": bool(still_there)}
 
 
 def safe_review(code):
@@ -239,11 +242,13 @@ def show_review(result, latest):
         f"Attempt {outcome.attempt_no}: {len(outcome.new)} new, "
         f"{len(outcome.repeated)} seen before, {len(outcome.resolved)} fixed."
     )
+    show_checks(result["logic"])
     if not result["issues"]:
         st.success("No issues found by the syntax and lint checks. "
                    "They cannot tell whether your code does what you meant.")
         if latest:
-            show_logic_check(result["code"])
+            show_logic_check(result["code"], Tracking(
+                tracker, current_user(), st.session_state.session_id, result))
         return
 
     if latest:
@@ -460,6 +465,7 @@ h3 { padding-top: 0.75rem !important; }
   margin: 0;
   scroll-margin-top: calc(var(--cm-bar) + 1rem);
 }
+.st-key-review_result, .st-key-corrected_result { scroll-margin-top: calc(var(--cm-bar) + 1rem); }
 .cm-side-note { font-size: 0.84rem; color: var(--cm-muted); margin: 0.2rem 0 0; line-height: 1.45; }
 .cm-stats { margin: 0; padding: 0; list-style: none; }
 .cm-stats li {
@@ -756,6 +762,21 @@ def _start_new_review():
     st.session_state.corrected_review = None
     st.session_state.hints = {}
     st.session_state.session_code = None
+    st.session_state.logic_bugs = {}
+    st.session_state.pop("logic", None)
+
+
+def scroll_to(key):
+    """Bring a fresh result into view; below the editor it is easy to miss."""
+    st.session_state.scrolls = st.session_state.get("scrolls", 0) + 1
+    # The number makes each script new, so the browser runs it again.
+    st.html(f"<script>/* {st.session_state.scrolls} */ setTimeout(() => document"
+            f".querySelector('.st-key-{key}')?.scrollIntoView({{behavior: 'smooth'}}), 150)"
+            "</script>", unsafe_allow_javascript=True)
+
+
+def needs_fix(result):
+    return bool(result["issues"]) or result["open_logic_bug"]
 
 
 def show_review_sidebar():
@@ -802,7 +823,7 @@ with review_tab:
 with editor_col:
     code = st.text_area(
         "Enter your Python code below:",
-        height=360,
+        height=280,
         placeholder="Paste your Python code here",
         key="code_input",
         label_visibility="collapsed",
@@ -834,6 +855,8 @@ with editor_col:
                     logging.getLogger(__name__).exception("could not start a session")
                     st.session_state.session_id = None
                 st.session_state.hints = {}
+                st.session_state.logic_bugs = {}
+                st.session_state.pop("logic", None)
                 st.session_state.original_review = None
                 # Old correction belonged to the previous submission.
                 st.session_state.corrected_review = None
@@ -842,6 +865,8 @@ with editor_col:
                          "out to continue as a guest.")
             elif st.session_state.original_review is None:
                 st.session_state.original_review = safe_review(code)
+            if st.session_state.original_review is not None:
+                st.session_state.scroll_to = "review_result"
 
     if st.session_state.original_review is not None:
         original = st.session_state.original_review
@@ -850,7 +875,7 @@ with editor_col:
 
         # Only ask for a fix while the latest review still lists issues.
         latest = st.session_state.corrected_review or original
-        if latest["issues"]:
+        if needs_fix(latest):
             corrected_code = st.text_area(
                 "Submit corrected code:",
                 height=300,
@@ -867,25 +892,30 @@ with editor_col:
                     result = safe_review(corrected_code)
                     if result is not None:
                         st.session_state.corrected_review = result
-                        if not result["issues"]:
+                        st.session_state.scroll_to = "corrected_result"
+                        if not needs_fix(result):
                             st.rerun()  # all fixed: redraw without the correction box
 
         corrected = st.session_state.corrected_review
 
-        with original_area:
+        with original_area, st.container(key="review_result"):
             st.subheader("Review")
             show_review(original, latest=corrected is None)
             st.caption("Submitted code:")
             st.code(original["code"], language="python", line_numbers=True)
 
         if corrected is not None:
-            st.subheader("Review of corrected code")
-            show_review(corrected, latest=True)
-            st.caption("Corrected code:")
-            st.code(corrected["code"], language="python", line_numbers=True)
+            with st.container(key="corrected_result"):
+                st.subheader("Review of corrected code")
+                show_review(corrected, latest=True)
+                st.caption("Corrected code:")
+                st.code(corrected["code"], language="python", line_numbers=True)
 
-        if not (corrected or original)["issues"]:
+        if not needs_fix(corrected or original):
             st.button("Start new review", type="primary", on_click=_start_new_review)
+
+if "scroll_to" in st.session_state:
+    scroll_to(st.session_state.pop("scroll_to"))
 
 # Drawn after the review so it counts what was just submitted.
 with side_col:

@@ -4,7 +4,8 @@ AST and Ruff cannot tell whether code does what the student meant, so the
 student can ask Gemini. It is called only on a click, with one program of
 limited size. The model's opinion is not trusted on its own: it also proposes a
 few example calls, and the student's function is run on them (ai/run_calls.py).
-Nothing is recorded as a tracked mistake.
+A bug confirmed by running the code can be saved as a tracked mistake, if the
+student agrees (app/logic_bugs.py).
 """
 import json
 import os
@@ -12,6 +13,7 @@ import os
 import streamlit as st
 
 from ai.run_calls import run_calls
+from app.logic_bugs import make_bug
 from app.practice import ask_gemini, show_problem
 
 MAX_CODE_CHARS = 4000
@@ -115,7 +117,21 @@ def show_evidence(runs, problem_found):
                 "so try a few inputs yourself.")
 
 
-def show_logic_check(code):
+def offer_tracking(saved, tracking):
+    """Once the student agrees the result is wrong, it joins My Mistakes."""
+    bug = make_bug(saved["calls"], saved["runs"])
+    if tracking.tracked(bug["function"]):
+        st.caption("Saved to My Mistakes. Fix it and resubmit below: the same call is run again.")
+    elif st.button("Yes, that is a bug: track it"):
+        try:
+            tracking.track(bug, saved["shown"])
+        except Exception as error:  # the history may be unreachable
+            show_problem("This could not be saved. Please try again.", error)
+            return
+        st.rerun()
+
+
+def show_logic_check(code, tracking=None):
     """The button, then up to three hints revealed one at a time."""
     if not os.environ.get("GEMINI_API_KEY"):
         st.caption("A logic check needs a Gemini key. Add GEMINI_API_KEY to your .env file.")
@@ -145,6 +161,9 @@ def show_logic_check(code):
         st.rerun()
 
     show_evidence(saved["runs"], saved["problem_found"])
+    wrong = verdict(saved["runs"], saved["problem_found"]) == "bug"
+    if wrong and tracking:
+        offer_tracking(saved, tracking)
     if not saved["problem_found"]:
         return
 
@@ -153,4 +172,6 @@ def show_logic_check(code):
     if saved["shown"] < 3 and st.button(
             "Show a logic hint" if not saved["shown"] else "Show the next logic hint"):
         saved["shown"] += 1
+        if wrong and tracking:
+            tracking.hint(make_bug(saved["calls"], saved["runs"])["function"])
         st.rerun()
