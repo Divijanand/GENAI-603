@@ -101,17 +101,21 @@ def show_practice(tracker, user_id):
     if exercise is None:
         return
 
-    st.subheader(f"Practice: {exercise.category}")
-    st.write(exercise.prompt)
-    st.caption(f"Write a function named {exercise.function_name}.")
-    # A new key per exercise clears the previous answer.
-    answer = st.text_area(
-        "Your solution:", height=200, key=f"answer-{st.session_state.exercise_no}")
+    with st.container(key="practice_bench"):
+        task, work = st.columns([1, 1.15], gap="medium")
+    with task:
+        st.subheader(f"Practice: {exercise.category}")
+        st.write(exercise.prompt)
+        st.caption(f"Write a function named {exercise.function_name}.")
+    with work:
+        # A new key per exercise clears the previous answer.
+        answer = st.text_area(
+            "Your solution:", height=300, key=f"answer-{st.session_state.exercise_no}")
 
-    if st.button("Check my solution", type="primary"):
-        if not answer.strip():
-            st.warning("Please write your solution first.")
-            return
-        with st.spinner("Running the tests..."):
-            passed, output = check_answer(exercise, answer)
-        show_result(passed, output)
+        if st.button("Check my solution", type="primary"):
+            if not answer.strip():
+                st.warning("Please write your solution first.")
+                return
+            with st.spinner("Running the tests..."):
+                passed, output = check_answer(exercise, answer)
+            show_result(passed, output)

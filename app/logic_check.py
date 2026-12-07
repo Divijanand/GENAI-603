@@ -104,6 +104,8 @@ def show_evidence(runs, problem_found):
             st.info("Your code was fine on ordinary inputs, but differs on an unusual one. "
                     "Decide whether it should handle this.")
         st.html(proof(first["call"], first["expected"], first["got"]))
+        st.caption("The AI chose this call and the expected value. "
+                   "The other number is from running your code.")
     elif level == "doubtful":
         st.info("The AI tutor suspects a problem, but your code gave the expected result "
                 f"on all {len(runs)} example calls, so treat the hints with doubt.")
@@ -149,7 +151,7 @@ def show_logic_check(code, tracking=None):
     if saved is None or saved["asked"] != (code, goal):
         st.caption("This asks the AI tutor, then runs your functions "
                    "with a 5 second limit to check its answer. Network and your files are blocked.")
-        if not st.button("Check my logic"):
+        if not st.button("Check my logic", type="primary"):
             return
         try:
             with st.spinner("Asking the AI tutor..."):

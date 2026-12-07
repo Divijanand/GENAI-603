@@ -38,12 +38,15 @@ def click(at, label, index=0):
 
 
 def submit(at, code):
+    """Review a new program."""
+    if any(b.label == "Start new review" for b in at.button):
+        click(at, "Start new review")
     at.text_area[0].set_value(code).run()
     click(at, "Review Code")
 
 
 def resubmit(at, code):
-    at.text_area[1].set_value(code).run()
+    at.text_area[0].set_value(code).run()
     click(at, "Resubmit Corrected Code")
 
 
@@ -88,18 +91,18 @@ def test_resubmit_does_not_recount_and_old_buttons_go_away(app):
 
 def test_clean_review_offers_a_fresh_start(app):
     submit(app, "print('hi')\n")
-    assert len(app.text_area) == 1  # nothing to fix, so no correction box
+    # nothing to fix, so nothing to resubmit
     assert not [b for b in app.button if b.label == "Resubmit Corrected Code"]
     click(app, "Start new review")
     assert app.text_area[0].value == ""
     assert not app.success
 
 
-def test_fixing_everything_removes_the_correction_box(app):
+def test_fixing_everything_ends_the_resubmit_step(app):
     submit(app, "print(unknown_variable)\n")
-    assert not [b for b in app.button if b.label == "Start new review"]
+    assert not [b for b in app.button if b.label == "Review Code"]
     resubmit(app, "print('fixed')\n")
-    assert len(app.text_area) == 1
+    assert not [b for b in app.button if b.label == "Resubmit Corrected Code"]
     assert [s.value for s in app.success]
     assert [b for b in app.button if b.label == "Start new review"]
 

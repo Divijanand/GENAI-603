@@ -20,7 +20,7 @@ def show_dashboard(tracker, user_id):
 
     st.subheader("Most frequent mistake types")
     st.bar_chart(stats["top"], x="category", y="mistakes", horizontal=True,
-                 sort="-mistakes", x_label="Mistake type", y_label="Mistakes")
+                 sort="-mistakes", x_label="Mistake type", y_label="Mistakes", height=200)
     st.dataframe(
         stats["top"], hide_index=True,
         column_config={"category": "Mistake type", "mistakes": "Mistakes",
@@ -32,7 +32,7 @@ def show_dashboard(tracker, user_id):
         per_day[row["day"]] += row["mistakes"]
     st.subheader("New mistakes per day (UTC)")
     st.bar_chart([{"day": day, "mistakes": n} for day, n in sorted(per_day.items())],
-                 x="day", y="mistakes", x_label="Day", y_label="New mistakes")
+                 x="day", y="mistakes", x_label="Day", y_label="New mistakes", height=200)
     with st.expander("Show by mistake type"):
         st.dataframe(
             stats["timeline"], hide_index=True,
