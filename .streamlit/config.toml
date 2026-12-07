@@ -1,24 +1,24 @@
 # Visual theme for CodeMentor AI. Styling only: no behaviour is configured here.
-# Further component styling lives in the "Page styling" section of app/main.py.
+# Further component styling lives in app/style.py.
 
 [theme]
-base = "light"
+base = "dark"
 
-# Ink-tinted neutrals, a cobalt accent, red kept for the bug.
-primaryColor = "#2457d6"
-backgroundColor = "#f4f7fb"
-secondaryBackgroundColor = "#ebedf1"
-textColor = "#161b24"
-linkColor = "#2457d6"
+# Quiet dark workbench: one amber accent, red and green for results.
+primaryColor = "#eab53c"
+backgroundColor = "#212327"
+secondaryBackgroundColor = "#2a2d32"
+textColor = "#d9dadd"
+linkColor = "#eab53c"
 linkUnderline = false
-borderColor = "#d9dee7"
+borderColor = "#34373e"
 showWidgetBorder = true
 
 # Typography.
 font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap"
 codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
 codeFontSize = "0.84rem"
-codeBackgroundColor = "#e7ebf2"
+codeBackgroundColor = "#1b1d20"
 baseFontSize = 15
 headingFontSizes = ["1.6rem", "1.25rem", "1.08rem", "1rem", "0.95rem", "0.9rem"]
 headingFontWeights = [600, 600, 600, 600, 600, 600]
@@ -28,25 +28,25 @@ baseRadius = "8px"
 buttonRadius = "6px"
 
 # Muted status colours for errors, hints, success and warnings.
-redColor = "#c6362c"
-redBackgroundColor = "#fdeeec"
-redTextColor = "#8e231b"
-blueColor = "#2457d6"
-blueBackgroundColor = "#eaf0fd"
-blueTextColor = "#173a8f"
-greenColor = "#1f7a4d"
-greenBackgroundColor = "#e9f5ee"
-greenTextColor = "#14573a"
-yellowColor = "#a76a12"
-yellowBackgroundColor = "#fbf5e9"
-yellowTextColor = "#6f470c"
+redColor = "#f0635a"
+redBackgroundColor = "#33232390"
+redTextColor = "#ffa39d"
+blueColor = "#6ea8fe"
+blueBackgroundColor = "#232a3890"
+blueTextColor = "#b4d0ff"
+greenColor = "#68c991"
+greenBackgroundColor = "#1f302890"
+greenTextColor = "#a5e4c0"
+yellowColor = "#eab53c"
+yellowBackgroundColor = "#322c1d90"
+yellowTextColor = "#f5d58a"
 orangeColor = "#b0612b"
 violetColor = "#5f6b7a"
-violetBackgroundColor = "#f1f3f5"
-violetTextColor = "#3d4652"
+violetBackgroundColor = "#2a2d32"
+violetTextColor = "#d9dadd"
 grayColor = "#6b7480"
 
 # Charts and tables.
-chartCategoricalColors = ["#2457d6", "#636975", "#8fa8e8", "#c3cbd9", "#10141a"]
-dataframeHeaderBackgroundColor = "#ebedf1"
-dataframeBorderColor = "#d9dee7"
+chartCategoricalColors = ["#eab53c", "#868b95", "#68c991", "#6ea8fe", "#f0635a"]
+dataframeHeaderBackgroundColor = "#2a2d32"
+dataframeBorderColor = "#34373e"

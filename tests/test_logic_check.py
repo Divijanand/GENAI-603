@@ -31,7 +31,7 @@ def test_asks_only_on_click_and_reveals_hints_one_at_a_time(app, monkeypatch):  
     prompts = fake(monkeypatch, app, BUG)
     submit(app, CLEAN)
     assert not prompts
-    app.text_input[0].set_value("add two numbers").run()
+    app.text_input(key="logic_goal").set_value("add two numbers").run()
     click(app, "Check my logic")
     assert len(prompts) == 1 and "add two numbers" in prompts[0] and "a - b" in prompts[0]
     assert not logic_hints(app)

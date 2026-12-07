@@ -35,7 +35,7 @@ def test_gemini_calls_have_a_timeout(monkeypatch):
 
 def test_same_code_reviewed_twice_is_counted_once(app):  # noqa: F811
     submit(app, CODE)
-    click(app, "Review Code")
+    click(app, "Resubmit Corrected Code")  # the same code again
     assert metrics(app)["Mistakes tracked"] == "1"
     submit(app, "print(other)\n")  # different code is a new session
     assert metrics(app)["Mistakes tracked"] == "2"

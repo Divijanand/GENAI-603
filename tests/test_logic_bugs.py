@@ -13,7 +13,7 @@ REPLY = json.dumps({"problem_found": True, "hints": ["nudge", "cause", "steps"],
 
 
 def resubmit(at, code):
-    at.text_area[1].set_value(code).run()
+    at.text_area[0].set_value(code).run()
     click(at, "Resubmit Corrected Code")
 
 
@@ -29,7 +29,7 @@ def test_bug_is_saved_only_when_the_student_agrees_then_proven_fixed(app, monkey
     prompts = fake(monkeypatch, app, REPLY)
     submit(app, WRONG)
     click(app, "Check my logic")
-    assert "Mistakes tracked" not in metrics(app) and len(app.text_area) == 1
+    assert "Mistakes tracked" not in metrics(app) and "Resubmit Corrected Code" not in labels(app)
     click(app, "Yes, that is a bug: track it")
     assert metrics(app)["Mistakes tracked"] == "1"
     assert "Yes, that is a bug: track it" not in labels(app)
@@ -37,7 +37,7 @@ def test_bug_is_saved_only_when_the_student_agrees_then_proven_fixed(app, monkey
     resubmit(app, WRONG + "\n# no change that matters\n")
     assert "still there: factorial(4) should return 24. Your code gave 6." in texts(app.error)
     assert metrics(app)["Mistakes tracked"] == "1"  # same bug, not a new one
-    assert len(app.text_area) == 2
+    assert "Resubmit Corrected Code" in labels(app)
 
     resubmit(app, "def factorial(n)\n    return 24\n")  # cannot run: not a fix
     assert "could not be run" in texts(app.error)
@@ -46,7 +46,7 @@ def test_bug_is_saved_only_when_the_student_agrees_then_proven_fixed(app, monkey
     assert "Logic bug fixed" in texts(app.success)
     assert metrics(app)["Mistakes tracked"] == "2"  # the logic bug and the syntax slip
     assert metrics(app)["Fixed"] == "100%"
-    assert len(app.text_area) == 1
+    assert "Resubmit Corrected Code" not in labels(app)
     assert len(prompts) == 1  # re-checking costs no AI call
 
 
@@ -66,7 +66,8 @@ def test_a_new_review_forgets_the_earlier_bug(app, monkeypatch):  # noqa: F811
     click(app, "Check my logic")
     click(app, "Yes, that is a bug: track it")
     submit(app, "x = 1\nprint(x)\n")
-    assert "still there" not in texts(app.error) and len(app.text_area) == 1
+    assert "still there" not in texts(app.error)
+    assert "Resubmit Corrected Code" not in labels(app)
 
 
 def test_add_finding_never_counts_a_mistake_twice():
