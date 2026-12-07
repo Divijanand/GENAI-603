@@ -211,4 +211,5 @@ Results are in [docs/evaluation.md](docs/evaluation.md):
 - Practice and Check my logic run code on your computer with a time limit, without your API keys, and with network, new programs and outside files blocked. The block runs inside the same Python, so it is **not a sandbox**. Use it for local demos only, and do not host it publicly without real isolation.
 - The review finds syntax, indentation, name and unused-code problems, plus a few visible runtime mistakes (endless loop, loop past the end, text plus number, divide by zero, unused result, mutable default). Logic bugs are only covered by the optional **Check my logic** button, which is the model's opinion, can be wrong, needs a Gemini key and is limited to 4,000 characters.
 - There is no password reset in the app. Guest history stays on the computer. Free Supabase projects pause when unused, so resume it before a demo (`docs/supabase_setup.md`). Without a connection, sign out and continue as guest.
-- Security scanning and the BugsInPy and OWASP benchmarks were not done.
+- There is no security scanning: CodeMentor scores 0 on the OWASP Benchmark for Python.
+- It is built for short beginner programs. On BugsInPy functions from large projects, the logic check named the real bug in 6 of 39 and also flagged 22 of 39 fixed versions. See `docs/evaluation.md`.

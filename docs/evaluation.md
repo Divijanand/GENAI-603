@@ -1,6 +1,6 @@
 # Evaluation
 
-Three checks, all repeatable from this repo. Raw results are in `benchmarks/results/`.
+All checks are repeatable from this repo. Raw results are in `benchmarks/results/`.
 Run them from the project root (the Gemini ones need `GEMINI_API_KEY` in `.env`):
 
 ```
@@ -84,7 +84,7 @@ QuixBugs static noise from 6 programs to 1.
 - One run per measure at temperature 0; no repeated runs or confidence intervals.
 - Static checks cover syntax, names, unused code and a few visible runtime mistakes, not
   whether the program does what was meant.
-- Not covered: BugsInPy, OWASP and security scanning (not built).
+- Security scanning is not built, and the app has no security rules (see OWASP below).
 
 ## Check my logic (QuixBugs, buggy and corrected)
 
@@ -108,3 +108,53 @@ none of the 12 warnings on corrected programs, so it was removed.
 Caveats: one run per prompt, and the prompt was adjusted while looking at these same
 programs, so the numbers are optimistic. QuixBugs is well known and may be in the
 model's training data.
+
+## BugsInPy: real bugs from large projects (40 sampled, 39 scored)
+
+`python benchmarks/bugsinpy_eval.py path/to/BugsInPy path/to/download-cache`.
+Results: `benchmarks/results/bugsinpy.json`. Run on 2026-12-06.
+
+[BugsInPy](https://github.com/soarsmu/BugsInPy) collects bugs from 17 Python projects
+such as pandas, black and tornado. We took a seeded sample of bugs whose fix sits inside
+one function of at most 4000 characters (the app's limit for a logic check). The static
+checks saw the whole file; the logic check saw only that function. One reply was unusable.
+
+| | Result |
+|---|---|
+| Static checks had a finding on a line the fix changed | 1 of 39 (3%) |
+| Logic check flagged the buggy function | 27 of 39 (69%) |
+| ...and its hints described the defect that was really fixed | 6 of 39 (15%) |
+| Logic check also flagged the **fixed** function | 22 of 39 (56%) |
+
+**On real project code the logic check is not reliable.** It flags fixed functions almost
+as often as buggy ones (19 functions were flagged both before and after the fix), so a
+warning there says little. The six matches include a wrong variable name and a misplaced
+argument, which a reader can see inside the function; most other bugs depend on code that
+was not shown. This is well outside the app's purpose, short beginner programs.
+
+The projects' code was never run, so the app's check by example calls (which softens
+many warnings) did not apply: these are the model's raw opinions. "Same defect" is judged
+by a second Gemini call; we spot-checked 12 rows by hand and found one match generous.
+
+## OWASP Benchmark for Python: security holes (1230 files)
+
+`python benchmarks/owasp_eval.py path/to/BenchmarkPython`.
+Results: `benchmarks/results/owasp.json`. Run on 2026-12-06.
+
+The [OWASP score](https://github.com/OWASP-Benchmark/BenchmarkPython) is the true positive
+rate minus the false positive rate, averaged over 14 kinds of weakness: 0 is no better
+than guessing, 100 is perfect.
+
+| Scanner | Files | Score | Finds real holes | Flags safe code |
+|---|---|---|---|---|
+| **CodeMentor** (no security rules) | 1230 | 0 | 0% | 0% |
+| Ruff security rules, **not part of the app** | 1230 | 22.9 | 47% | 24% |
+| Gemini asked directly, **not part of the app** | 106 | 70.8 | 96% | 25% |
+
+CodeMentor does report lint findings in all 1230 files (mostly unused imports), but none
+is about security. The other two rows show what a security feature could be built on; we
+did not add one, as the instructor called security optional for this project.
+
+The Gemini row is a small sample (up to 4 vulnerable and 4 safe files per kind, 6 replies
+unusable). Names that gave away the answer were removed first, and it did not see the
+benchmark's helper modules. On the same 106 files Ruff scores 24.4.
