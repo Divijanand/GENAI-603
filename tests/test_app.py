@@ -26,6 +26,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("SUPABASE_URL", "")  # tests never touch the real project
     monkeypatch.setenv("SUPABASE_ANON_KEY", "")
+    monkeypatch.setenv("INVITE_CODE", "")
     monkeypatch.setenv("CODEMENTOR_DB", str(tmp_path / "test.db"))
     st.cache_resource.clear()
     return AppTest.from_file(APP, default_timeout=60).run()

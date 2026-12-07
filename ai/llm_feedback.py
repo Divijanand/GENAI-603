@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import errors
 
+from ai import ai_budget
 from ai.fallback_feedback import generate_fallback_feedback
 
 load_dotenv()
@@ -38,6 +39,7 @@ def request_gemini(prompt):
     Returns:
         str: The raw response text returned by Gemini.
     """
+    ai_budget.spend()  # a hosted demo allows only so many calls
     # Without a timeout the SDK waits forever when the connection stalls.
     seconds = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "45"))
     client = genai.Client(

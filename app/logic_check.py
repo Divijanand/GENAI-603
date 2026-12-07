@@ -12,6 +12,7 @@ import os
 
 import streamlit as st
 
+from ai.ai_budget import AILimitReached
 from ai.run_calls import run_calls
 from app.logic_bugs import make_bug
 from app.practice import ask_gemini, show_problem
@@ -146,7 +147,7 @@ def show_logic_check(code, tracking=None):
     # The answer is kept for this exact code and goal, so reruns cost nothing.
     saved = st.session_state.get("logic")
     if saved is None or saved["asked"] != (code, goal):
-        st.caption("This asks the AI tutor, then runs your functions on this computer "
+        st.caption("This asks the AI tutor, then runs your functions "
                    "with a 5 second limit to check its answer. Network and your files are blocked.")
         if not st.button("Check my logic"):
             return
@@ -154,6 +155,9 @@ def show_logic_check(code, tracking=None):
             with st.spinner("Asking the AI tutor..."):
                 reply = parse_reply(ask_gemini(build_prompt(code, goal)))
                 reply["runs"] = run_calls(code, reply["calls"])
+        except AILimitReached as error:
+            st.warning(str(error))
+            return
         except Exception as error:  # the page must survive any network or model failure
             show_problem("The AI tutor could not check your logic. Please try again.", error)
             return
