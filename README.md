@@ -22,7 +22,7 @@ Built for CSC 603 (Generative AI) at San Francisco State University (SFSU) by Ay
 
 - **Review code.** Write or paste a Python program and get its mistakes along with a plain-language explanation. Syntax and indentation errors are found with Python's own parser (using AST), with all other common issues caught with Ruff.
 - **Check my logic.** When code passes those checks, the student can ask Gemini whether it has a logic or runtime bug, and get up to three hints. The tutor also proposes example calls, and the student's functions are run on them to check its claim (5 second limit; network and your files are blocked, but it is not a sandbox). A warning is loud only when an ordinary input fails. Gemini is called only on the click and the answer is not counted as a tracked mistake.
-- **Sign-in.** A name and password give each student a private history, stored locally with a salted hash. Without signing in, everyone shares a guest history.
+- **Sign-in.** With `SUPABASE_URL` and `SUPABASE_ANON_KEY` set, students sign in with email and password and their history is stored in Supabase, private by row level security. Without them, a name and password give a private history on this computer, stored with a salted hash. Without signing in, everyone shares a guest history.
 - **Memory.** Reviews send Gemini a short summary of the student's top three past mistake types, never the full history.
 - **Three tiered hints.** Each mistake offers a gentle nudge, then the likely cause, and finally specific steps to take. Hints can be requested one at a time.
 - **Resubmit without double-counting.** Fixing and resubmitting the code updates the same session. A mistake that is still present is marked as "seen before" and is not counted again.
@@ -210,5 +210,5 @@ Results are in [docs/evaluation.md](docs/evaluation.md):
 
 - Practice and Check my logic run code on your computer with a time limit, without your API keys, and with network, new programs and outside files blocked. The block runs inside the same Python, so it is **not a sandbox**. Use it for local demos only, and do not host it publicly without real isolation.
 - The review finds syntax, indentation, name and unused-code problems, plus a few visible runtime mistakes (endless loop, loop past the end, text plus number, divide by zero, unused result, mutable default). Logic bugs are only covered by the optional **Check my logic** button, which is the model's opinion, can be wrong, needs a Gemini key and is limited to 4,000 characters.
-- Sign-in is local to one computer, with no password reset or lockout. Supabase storage and sign-in are built and tested (`database/schema.sql`, `docs/supabase_setup.md`) but not connected to the page.
+- There is no password reset in the app. Guest history stays on the computer. Free Supabase projects pause when unused, so resume it before a demo (`docs/supabase_setup.md`). Without a connection, sign out and continue as guest.
 - Security scanning and the BugsInPy and OWASP benchmarks were not done.

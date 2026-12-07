@@ -32,10 +32,12 @@ from ai.submission_service import (  # noqa: E402
     refresh_feedback,
     request_session_hint,
 )
+from app import cloud  # noqa: E402
 from app.dashboard import show_dashboard  # noqa: E402
 from app.logic_check import show_logic_check  # noqa: E402
 from app.practice import show_practice  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
+from database.repo_supabase import SupabaseRepo  # noqa: E402
 from database.tracker import MistakeTracker  # noqa: E402
 
 MAX_CODE_CHARS = 20_000  # a beginner program; bigger pastes are slow and costly
@@ -50,42 +52,65 @@ def current_user():
     return st.session_state.get("signed_in") or GUEST
 
 
-def _sign_in():
+def _sign_in(create=False):
+    cloud_on = cloud.configured()
     name = st.session_state.get("name", "").strip().lower()
     password = st.session_state.get("password", "")
     st.session_state.password = ""
-    if not name or name == GUEST or len(password) < MIN_PASSWORD:
+    if not name or name == GUEST or len(password) < MIN_PASSWORD or (cloud_on and "@" not in name):
+        what = "an email" if cloud_on else "a name"
         st.session_state.account_note = (
-            f"Enter a name and a password of at least {MIN_PASSWORD} characters.")
+            f"Enter {what} and a password of at least {MIN_PASSWORD} characters.")
         return
-    outcome = tracker.repo.sign_in(name, password)
-    if outcome == "wrong":
-        st.session_state.account_note = "That password does not match this name."
-        return
+    client = user_id = None
+    if cloud_on:
+        with st.spinner("Contacting the account service..."):
+            client, user_id, problem = cloud.authenticate(name, password, create)
+        if problem:
+            st.session_state.account_note = problem
+            return
+        note = ""
+    else:
+        outcome = local_tracker.repo.sign_in(name, password)
+        if outcome == "wrong":
+            st.session_state.account_note = "That password does not match this name."
+            return
+        note = "New account created. Use this password next time." if outcome == "created" else ""
     _switch_student()
-    st.session_state.signed_in = name
-    st.session_state.account_note = (
-        "New account created. Use this password next time." if outcome == "created" else "")
+    st.session_state.signed_in = user_id or name
+    st.session_state.display_name = name
+    st.session_state.cloud_client = client
+    st.session_state.account_note = note
 
 
 def _sign_out():
+    client = st.session_state.get("cloud_client")
+    if client:
+        try:
+            client.auth.sign_out()
+        except Exception:  # signing out locally is what matters
+            logging.getLogger(__name__).warning("cloud sign-out failed", exc_info=True)
     _switch_student()
-    st.session_state.signed_in = None
+    st.session_state.signed_in = st.session_state.cloud_client = None
     st.session_state.account_note = ""
 
 
 def show_account():
     """Sign in to keep a private history; works without it as a shared guest."""
-    name = st.session_state.get("signed_in")
-    if name:
-        st.caption(f"Signed in as {name}")
+    if st.session_state.get("signed_in"):
+        st.caption(f"Signed in as {st.session_state.display_name}")
         st.button("Sign out", on_click=_sign_out)
     else:
+        cloud_on = cloud.configured()
         # A form sends both boxes together with the click, or when Enter is pressed.
         with st.expander("Sign in to keep your own history"), st.form("account", border=False):
-            st.text_input("Name", max_chars=40, key="name")
+            st.text_input("Email" if cloud_on else "Name", max_chars=120, key="name")
             st.text_input("Password", type="password", max_chars=128, key="password")
-            st.form_submit_button("Sign in or create", on_click=_sign_in)
+            if cloud_on:
+                st.form_submit_button("Sign in", on_click=_sign_in)
+                st.form_submit_button("Create account", on_click=_sign_in, args=(True,))
+            else:
+                st.form_submit_button("Sign in or create", on_click=_sign_in)
     if st.session_state.get("account_note"):
         st.caption(st.session_state.account_note)
 
@@ -138,7 +163,20 @@ def get_tracker(db_path):
 
 
 # Local history file (ignored by git). Tests point this somewhere temporary.
-tracker = get_tracker(os.environ.get("CODEMENTOR_DB", str(ROOT / "codementor.db")))
+local_tracker = get_tracker(os.environ.get("CODEMENTOR_DB", str(ROOT / "codementor.db")))
+# A student signed in to Supabase keeps their history there instead.
+tracker = (MistakeTracker(SupabaseRepo(st.session_state.cloud_client))
+           if st.session_state.get("cloud_client") else local_tracker)
+
+
+def history_panel(draw):
+    """Draw something that reads history; an unreachable database must not break the page."""
+    try:
+        draw()
+    except Exception:
+        logging.getLogger(__name__).exception("history unavailable")
+        st.warning("Your saved history cannot be reached right now. Try again shortly, "
+                   "or sign out to continue as a guest.")
 
 
 def review(code):
@@ -786,15 +824,23 @@ with editor_col:
             # was still waiting) must not count its mistakes twice.
             repeat = code.strip() == st.session_state.get("session_code")
             if not repeat:
+                st.session_state.session_code = None
                 # A new first submission starts a new debugging session.
-                st.session_state.session_id = tracker.start_session(
-                    current_user(), code.strip().splitlines()[0][:60])
-                st.session_state.session_code = code.strip()
+                try:
+                    st.session_state.session_id = tracker.start_session(
+                        current_user(), code.strip().splitlines()[0][:60])
+                    st.session_state.session_code = code.strip()
+                except Exception:
+                    logging.getLogger(__name__).exception("could not start a session")
+                    st.session_state.session_id = None
                 st.session_state.hints = {}
                 st.session_state.original_review = None
                 # Old correction belonged to the previous submission.
                 st.session_state.corrected_review = None
-            if st.session_state.original_review is None:
+            if st.session_state.get("session_id") is None:
+                st.error("Your saved history cannot be reached. Try again shortly, or sign "
+                         "out to continue as a guest.")
+            elif st.session_state.original_review is None:
                 st.session_state.original_review = safe_review(code)
 
     if st.session_state.original_review is not None:
@@ -844,7 +890,7 @@ with editor_col:
 # Drawn after the review so it counts what was just submitted.
 with side_col:
     show_account()
-    show_review_sidebar()
+    history_panel(show_review_sidebar)
 
 # Drawn after the review so both tabs include what was just submitted.
 with practice_tab:
@@ -852,11 +898,11 @@ with practice_tab:
         "Practice",
         "Short exercises built around the mistake type you make most often.",
     ))
-    show_practice(tracker, current_user())
+    history_panel(lambda: show_practice(tracker, current_user()))
 
 with dashboard_tab:
     st.html(_page_head(
         "My mistakes",
         "Each distinct mistake from your reviews, how often it comes up, and how many you have fixed.",
     ))
-    show_dashboard(tracker, current_user())
+    history_panel(lambda: show_dashboard(tracker, current_user()))
