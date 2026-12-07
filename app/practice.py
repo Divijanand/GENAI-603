@@ -24,7 +24,12 @@ def ask_gemini(prompt, tries=3):
         except errors.APIError as error:
             if error.code not in BUSY_CODES or attempt == tries - 1:
                 raise
-            time.sleep(2 ** (attempt + 1))
+        except httpx.TimeoutException:
+            raise  # already waited the full timeout; do not triple it
+        except httpx.TransportError:  # dropped or switched network
+            if attempt == tries - 1:
+                raise
+        time.sleep(2 ** (attempt + 1))
 
 
 def describe(error):
@@ -63,6 +68,9 @@ def show_result(passed, output):
     total = done + failed
     if passed:
         st.success(f"All {total} tests passed." if total else "All tests passed.")
+        return
+    if output == "timed out":
+        st.error("Your code ran for more than 10 seconds. Look for a loop that never ends.")
         return
     if total:
         st.error(f"{done} of {total} tests passed. Keep going, you are close.")

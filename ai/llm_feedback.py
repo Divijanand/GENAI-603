@@ -38,7 +38,12 @@ def request_gemini(prompt):
     Returns:
         str: The raw response text returned by Gemini.
     """
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    # Without a timeout the SDK waits forever when the connection stalls.
+    seconds = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "45"))
+    client = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options={"timeout": int(seconds * 1000)},
+    )
     response = client.models.generate_content(
         model="gemini-3.5-flash",
         contents=prompt,
@@ -142,6 +147,9 @@ def generate_feedback(user_code, analysis_results):
         logger.warning(
             "Gemini returned invalid or unusable feedback: %s", type(error).__name__
         )
+
+    except Exception as error:  # a dropped network can raise almost anything
+        logger.warning("Gemini request failed unexpectedly: %s", type(error).__name__)
 
     return generate_fallback_feedback(analysis_results)
 
