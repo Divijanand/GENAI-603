@@ -39,6 +39,7 @@ from app.dashboard import show_dashboard  # noqa: E402
 from app.logic_bugs import Tracking, recheck_all, show_checks  # noqa: E402
 from app.logic_check import show_logic_check  # noqa: E402
 from app.practice import show_practice  # noqa: E402
+from app.proof import proof  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
 from database.repo_supabase import SupabaseRepo  # noqa: E402
 from database.tracker import MistakeTracker  # noqa: E402
@@ -311,14 +312,15 @@ _GUTTER_SVG = (
 _PAGE_CSS = """
 <style>
 :root {
-  --cm-accent: #2f7d78;
-  --cm-ink: #1f2933;
-  --cm-muted: #5b6573;
-  --cm-line: #e3e7ec;
-  --cm-panel: #f5f7f9;
-  --cm-editor: #1e2227;
-  --cm-editor-bar: #262b31;
-  --cm-editor-line: #333a42;
+  --cm-accent: #2457d6;
+  --cm-ink: #161b24;
+  --cm-night: #10141a;
+  --cm-muted: #4d535e;
+  --cm-line: #d9dee7;
+  --cm-break: #e5484d;
+  --cm-editor: #161a20;
+  --cm-editor-bar: #1f232a;
+  --cm-editor-line: #2c323c;
   --cm-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
 }
 
@@ -326,17 +328,17 @@ _PAGE_CSS = """
 :root {
   --cm-page: 1120px;
   --cm-gutter: max(1.25rem, calc((100vw - var(--cm-page)) / 2 + 1.25rem));
-  --cm-bar: 56px;
+  --cm-bar: 60px;
 }
 [data-testid="stAppViewContainer"] { overflow-x: hidden; }
 
-/* Top bar: slim, white, thin divider. Brand and Progress sit on it (see .cm-topbar),
+/* Top bar: ink. Brand and Progress sit on it (see .cm-topbar),
    and the tabs are lifted into it as the navigation links. */
 [data-testid="stHeader"] {
   height: var(--cm-bar);
-  background: #ffffff;
-  border-bottom: 1px solid var(--cm-line);
+  background: var(--cm-night);
 }
+[data-testid="stHeader"] :is(button, [data-testid="stStatusWidget"] *) { color: #e4ecf9; }
 [data-testid="stDecoration"],
 [data-testid="stAppDeployButton"] { display: none; }
 
@@ -356,10 +358,9 @@ _PAGE_CSS = """
   align-items: center;
   gap: 0.55rem;
   width: 170px;
-  color: var(--cm-ink);
-  font-weight: 600;
-  font-size: 0.98rem;
-  letter-spacing: -0.01em;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.02rem;
   white-space: nowrap;
 }
 .cm-brand::before, .cm-progress-link::before {
@@ -368,8 +369,10 @@ _PAGE_CSS = """
   background: center / contain no-repeat;
 }
 .cm-brand::before {
-  width: 20px; height: 20px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f7d78' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='16 18 22 12 16 6'/%3E%3Cpolyline points='8 6 2 12 8 18'/%3E%3C/svg%3E");
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.25);
+  background-color: var(--cm-break);
 }
 .cm-progress-link::before {
   width: 15px; height: 15px;
@@ -377,7 +380,7 @@ _PAGE_CSS = """
 }
 .cm-progress-link {
   pointer-events: auto;
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 0.4rem;
   height: 2.1rem;
@@ -407,21 +410,21 @@ body:not(:has([data-testid="stTab"]:first-child[aria-selected="true"])) .cm-prog
 }
 
 /* Page headers */
-.cm-page-head { margin: 0 0 0.25rem; }
+.cm-page-head { margin: 0.5rem 0 1rem; }
 .cm-page-head h1 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
   color: var(--cm-ink);
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.6rem;
   padding: 0;
 }
 .cm-page-head p {
   color: var(--cm-muted);
-  font-size: 0.95rem;
-  line-height: 1.55;
-  max-width: 68ch;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  max-width: 56ch;
   margin: 0;
 }
 h2, h3 { color: var(--cm-ink); letter-spacing: -0.005em; }
@@ -429,7 +432,7 @@ h3 { padding-top: 0.75rem !important; }
 [data-testid="stHeaderActionElements"] { display: none; }
 
 /* Navigation: the tabs, placed in the top bar with a muted teal active state */
-[data-testid="stTabs"] [data-baseweb="tab-list"] {
+[data-testid="stTabs"] :is([data-baseweb="tab-list"], [role="tablist"]) {
   position: fixed;
   top: 0;
   left: calc(var(--cm-gutter) + 190px);
@@ -439,26 +442,27 @@ h3 { padding-top: 0.75rem !important; }
   background: transparent;
   overflow: visible;
 }
-[data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
+[data-testid="stTabs"] [data-baseweb="tab-border"], [data-testid="stTabs"] [role="tablist"]::after { display: none; }
 [data-testid="stTab"] {
   height: var(--cm-bar);
   padding: 0 0.8rem;
   margin: 0;
-  color: var(--cm-muted);
+  color: #9ea5b2;
   background: transparent;
   transition: color 0.12s ease;
 }
 [data-testid="stTab"] p { font-size: 0.9rem; font-weight: 500; }
-[data-testid="stTab"]:hover { color: var(--cm-ink); }
+[data-testid="stTab"]:hover { color: #ffffff; }
 [data-testid="stTab"][aria-selected="true"],
-[data-testid="stTab"][aria-selected="true"]:hover { color: var(--cm-accent); }
+[data-testid="stTab"][aria-selected="true"]:hover { color: #ffffff; }
 [data-testid="stTab"][aria-selected="true"] p { font-weight: 600; }
 [data-testid="stTab"]:focus-visible { outline: 2px solid var(--cm-accent); outline-offset: -6px; border-radius: 6px; }
-[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
-  background-color: var(--cm-accent);
-  height: 2px;
+[data-testid="stTabs"] :is([data-baseweb="tab-highlight"], .react-aria-SelectionIndicator) {
+  background: var(--cm-break) !important;
+  border-color: var(--cm-break) !important;
+  height: 3px !important;
 }
-[data-testid="stTabs"] [data-baseweb="tab-panel"] { padding-top: 0; }
+[data-testid="stTabs"] :is([data-baseweb="tab-panel"], [role="tabpanel"]) { padding-top: 0; }
 
 /* Review page: editor column and sidebar */
 .st-key-editor_actions { flex-wrap: wrap; margin-top: -0.25rem; }
@@ -487,6 +491,7 @@ h3 { padding-top: 0.75rem !important; }
   font-size: 0.88rem;
   color: var(--cm-muted);
 }
+.cm-stats li { margin: 0 !important; }
 .cm-stats li:first-child { border-top: none; padding-top: 0; }
 .cm-stats strong { color: var(--cm-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .st-key-side_progress [data-testid="stProgress"] > div > div > div { height: 6px; border-radius: 3px; }
@@ -505,9 +510,9 @@ h3 { padding-top: 0.75rem !important; }
   flex-direction: column;
   background: var(--cm-editor) !important;
   border: 1px solid var(--cm-editor-line) !important;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  box-shadow: 0 18px 40px -22px rgba(16, 20, 26, 0.55);
 }
 .stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "main.py";
@@ -546,7 +551,7 @@ h3 { padding-top: 0.75rem !important; }
   background-color: transparent !important;
   background-image:
     url("data:image/svg+xml,__GUTTER__"),
-    linear-gradient(to right, #23282e 40px, #333a42 40px, #333a42 41px, transparent 41px);
+    linear-gradient(to right, #1b2027 40px, #2c323c 40px, #2c323c 41px, transparent 41px);
   background-repeat: no-repeat, repeat-y;
   background-attachment: local, local;
   background-position: 0 0, 0 0;
@@ -555,7 +560,7 @@ h3 { padding-top: 0.75rem !important; }
   color: #6e7681 !important;
   -webkit-text-fill-color: #6e7681;
 }
-.stTextArea textarea::selection { background: #2f5c5a; }
+.stTextArea textarea::selection { background: #2f4a8f; }
 
 /* Code display blocks (submitted code, test output) */
 [data-testid="stCode"] pre {
@@ -632,8 +637,8 @@ h3 { padding-top: 0.75rem !important; }
   color: var(--cm-accent);
   background: #ffffff;
 }
-[data-testid="stBaseButton-primary"]:hover { background: #276b67; border-color: #276b67; }
-.stButton button:focus-visible { box-shadow: 0 0 0 3px rgba(47, 125, 120, 0.25); }
+[data-testid="stBaseButton-primary"]:hover { background: #1c47b3; border-color: #1c47b3; }
+.stButton button:focus-visible { box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.3); }
 
 /* Review results, hints and status messages */
 [data-testid="stAlertContainer"] {
@@ -644,13 +649,13 @@ h3 { padding-top: 0.75rem !important; }
 }
 [data-testid="stAlertContainer"] p { font-size: 0.92rem; line-height: 1.5; }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
-  border-color: #efd3cd; border-left-color: #b4473a;
+  border-color: #f3cdc9; border-left-color: #c6362c;
 }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
-  border-color: #d3e6e3; border-left-color: #2f7d78;
+  border-color: #cdd9f6; border-left-color: #2457d6;
 }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
-  border-color: #d3e7da; border-left-color: #3c7d55;
+  border-color: #c8e4d4; border-left-color: #1f7a4d;
 }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {
   border-color: #efe1c4; border-left-color: #a76a12;
@@ -672,15 +677,12 @@ h3 { padding-top: 0.75rem !important; }
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 [data-testid="stMetricLabel"] p {
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.86rem;
   color: var(--cm-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 [data-testid="stMetricValue"] {
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-size: 2.5rem;
+  font-weight: 800;
   color: var(--cm-ink);
 }
 [data-testid="stDataFrame"] { border-radius: 8px; }
@@ -694,9 +696,43 @@ h3 { padding-top: 0.75rem !important; }
 [data-testid="stExpander"] summary p { font-size: 0.9rem; font-weight: 500; }
 [data-testid="stExpander"] summary:hover { color: var(--cm-accent); }
 
+/* The run proof: what the call should return next to what it did return */
+.cm-proof {
+  background: var(--cm-editor);
+  border-radius: 12px;
+  padding: 1rem 1.25rem 1.15rem;
+  color: #e4ecf9;
+}
+.cm-proof .cm-call {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font: 500 0.95rem/1.4 var(--cm-mono);
+  overflow-wrap: anywhere;
+}
+.cm-proof .cm-call::before {
+  content: "";
+  flex: none;
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  background: var(--cm-break);
+}
+.cm-proof dl { display: flex; flex-wrap: wrap; gap: 0.75rem 3.5rem; margin: 0.9rem 0 0; }
+.cm-proof dt { font-size: 0.82rem; color: #9ea5b2; font-weight: 400; }
+.cm-proof dd {
+  margin: 0.15rem 0 0;
+  font: 600 2rem/1.15 var(--cm-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cm-proof dd.cm-want { color: #6fd3a0; }
+.cm-proof dd.cm-got { color: #ff7b72; }
+.cm-example-label { font-size: 0.86rem; color: var(--cm-muted); margin: 1.25rem 0 0.5rem; }
+
 /* Smaller screens */
 /* Tablets: stack the editor and sidebar */
 @media (max-width: 900px) {
+  .cm-progress-link { display: inline-flex; }
   .st-key-review_layout [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
   .st-key-review_layout [data-testid="stColumn"] { min-width: 100% !important; flex: 1 1 100% !important; }
 }
@@ -704,7 +740,7 @@ h3 { padding-top: 0.75rem !important; }
 /* Phones: tabs drop below the bar as a full-width row */
 @media (max-width: 720px) {
   .cm-brand { width: auto; font-size: 0.95rem; }
-  [data-testid="stTabs"] [data-baseweb="tab-list"] {
+  [data-testid="stTabs"] :is([data-baseweb="tab-list"], [role="tablist"]) {
     position: relative;
     top: auto;
     left: auto;
@@ -715,19 +751,34 @@ h3 { padding-top: 0.75rem !important; }
     border-bottom: 1px solid var(--cm-line);
   }
   [data-testid="stTab"] { flex: 1 1 0; height: 2.75rem; padding: 0 0.25rem; justify-content: center; }
+  [data-testid="stTab"], [data-testid="stTab"]:hover { color: var(--cm-muted); }
+  [data-testid="stTab"][aria-selected="true"] { color: var(--cm-ink); }
   [data-testid="stTab"] p { font-size: 0.88rem; white-space: nowrap; }
 }
 
 @media (max-width: 640px) {
   [data-testid="stMainBlockContainer"] { padding: calc(var(--cm-bar) + 1rem) 1rem 3rem; }
-  .cm-page-head h1 { font-size: 1.3rem; }
-  .cm-page-head p { font-size: 0.9rem; }
+  .cm-page-head p { font-size: 0.98rem; }
   .stTextArea textarea { font-size: 13px !important; }
   [data-testid="stMetric"] { padding: 0.75rem 0.9rem; }
 }
 </style>
 """.replace("__GUTTER__", quote(_GUTTER_SVG))
 st.html(_PAGE_CSS)
+
+# The browser spell-checks text boxes, which puts red lines under variable names.
+st.html("""<script>
+if (!window.cmNoSpell) {
+  window.cmNoSpell = true;
+  const calm = () => document.querySelectorAll('textarea').forEach((box) => {
+    box.spellcheck = false;
+    box.setAttribute('autocorrect', 'off');
+    box.setAttribute('autocapitalize', 'off');
+  });
+  new MutationObserver(calm).observe(document.body, {childList: true, subtree: true});
+  calm();
+}
+</script>""", unsafe_allow_javascript=True)
 
 # Page chrome (visual only): top bar, page headers and the Review sidebar.
 _TOPBAR_HTML = """
@@ -805,7 +856,6 @@ def show_review_sidebar():
         st.html(
             '<ul class="cm-stats">'
             f'<li><span>Reviews this session</span><strong>{reviews}</strong></li>'
-            f'<li><span>Mistakes fixed</span><strong>{stats["resolve_rate"]:.0%}</strong></li>'
             '</ul>'
         )
 
@@ -827,9 +877,9 @@ review_tab, practice_tab, dashboard_tab = st.tabs(["Review", "Practice", "My Mis
 
 with review_tab:
     st.html(_page_head(
-        "Review your Python code",
-        "Get clear, beginner-friendly feedback on your Python code, including mistakes, "
-        "explanations, and suggestions for improvement.",
+        "Fix your own Python bugs",
+        "Plain-language explanations and up to three hints. "
+        "Logic bugs are checked by running your code.",
     ))
     with st.container(key="review_layout"):
         editor_col, side_col = st.columns([2.2, 1], gap="large")
@@ -881,6 +931,11 @@ with editor_col:
                 st.session_state.original_review = safe_review(code)
             if st.session_state.original_review is not None:
                 st.session_state.scroll_to = "review_result"
+
+    if st.session_state.original_review is None:
+        st.html('<p class="cm-example-label">Example: code that runs without an error '
+                'and is still wrong</p>'
+                + proof("largest([-5, -2, -9])", "-2", "0"))
 
     if st.session_state.original_review is not None:
         original = st.session_state.original_review
