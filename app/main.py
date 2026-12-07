@@ -10,6 +10,7 @@ From the project root:
     streamlit run app/main.py
 """
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -25,7 +26,11 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from ai.submission_service import process_submission, request_session_hint  # noqa: E402
+from ai.submission_service import (  # noqa: E402
+    process_submission,
+    refresh_feedback,
+    request_session_hint,
+)
 from app.dashboard import show_dashboard  # noqa: E402
 from app.practice import show_practice  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
@@ -97,6 +102,32 @@ def review(code):
     return {"code": code, "details": details, "issues": issues}
 
 
+def safe_review(code):
+    """review(), but a failure shows a message instead of a traceback. None if it failed."""
+    try:
+        return review(code)
+    except Exception:  # whatever broke, keep the page and the student's code
+        logging.getLogger(__name__).exception("review failed")
+        st.error("Something went wrong while reviewing your code. Your code is still in "
+                 "the box, so you can click the button again to retry.")
+        return None
+
+
+def offer_ai_retry(result):
+    """Say when the explanations are the built-in ones, and let the student retry."""
+    details = result["details"]
+    if not (details.get("ai_unavailable") and os.environ.get("GEMINI_API_KEY")):
+        return
+    st.warning("The AI tutor did not answer, so these are built-in explanations. Check your "
+               "internet connection (some Wi-Fi networks need you to sign in first).")
+    if st.button("Retry AI feedback", key=f"retry-{details['submission'].attempt_no}"):
+        with st.spinner("Asking the AI tutor again..."):
+            answered = refresh_feedback(result["code"], details)
+        if answered:
+            st.rerun()
+        st.caption("Still no answer. You can try again in a moment.")
+
+
 def explanation_for(issue, entry):
     """The service's explanation, or Ahmad's plainer one for offline syntax errors."""
     if not os.environ.get("GEMINI_API_KEY") and issue["category"] in ("syntax", "indentation"):
@@ -116,6 +147,9 @@ def show_review(result, latest):
         st.success("No issues found by the syntax and lint checks.")
         return
 
+    if latest:
+        offer_ai_retry(result)
+
     for issue_id, issue in result["issues"].items():
         where = f"Line {issue['line']}" if issue["line"] else "Your code"
         tag = "new" if issue_id in outcome.new else "seen before"
@@ -131,9 +165,14 @@ def show_review(result, latest):
             "Get a hint" if not shown else "Get another hint",
             key=f"hint-{outcome.attempt_no}-{issue_id}",
         ):
-            shown.append(request_session_hint(
-                tracker, USER_ID, st.session_state.session_id, issue_id, details))
-            st.rerun()
+            try:
+                shown.append(request_session_hint(
+                    tracker, USER_ID, st.session_state.session_id, issue_id, details))
+            except (ValueError, PermissionError, KeyError):
+                # e.g. an interrupted resubmit already marked this mistake as fixed
+                st.warning("That mistake is no longer open. Resubmit your code to refresh the list.")
+            else:
+                st.rerun()
 
 
 st.set_page_config(page_title="CodeMentor AI")
@@ -340,8 +379,9 @@ h3 { padding-top: 0.75rem !important; }
   color: var(--cm-ink);
 }
 
-/* Code editor: dark charcoal, file label, line numbers */
-.stTextArea [data-baseweb="textarea"] {
+/* Code editor: dark charcoal, file label, line numbers.
+   Newer Streamlit (1.67) has no data-baseweb="textarea", so match its test id too. */
+.stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"]) {
   display: flex;
   flex-direction: column;
   background: var(--cm-editor) !important;
@@ -350,7 +390,7 @@ h3 { padding-top: 0.75rem !important; }
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
 }
-.stTextArea [data-baseweb="textarea"]::before {
+.stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "main.py";
   display: block;
   padding: 0.45rem 0.9rem;
@@ -360,13 +400,13 @@ h3 { padding-top: 0.75rem !important; }
   font: 500 0.75rem/1.2 var(--cm-mono);
   letter-spacing: 0.01em;
 }
-.stTextArea:has(textarea[aria-label^="Submit corrected"]) [data-baseweb="textarea"]::before {
+.stTextArea:has(textarea[aria-label^="Submit corrected"]) :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "main.py  \\2014  corrected";
 }
-.stTextArea:has(textarea[aria-label^="Your solution"]) [data-baseweb="textarea"]::before {
+.stTextArea:has(textarea[aria-label^="Your solution"]) :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"])::before {
   content: "solution.py";
 }
-.stTextArea [data-baseweb="textarea"]:focus-within {
+.stTextArea :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"]):focus-within {
   border-color: var(--cm-accent) !important;
 }
 .stTextArea [data-baseweb="base-input"] {
@@ -612,6 +652,7 @@ def _start_new_review():
     st.session_state.original_review = None
     st.session_state.corrected_review = None
     st.session_state.hints = {}
+    st.session_state.session_code = None
 
 
 def show_review_sidebar():
@@ -673,13 +714,20 @@ with editor_col:
         if not code.strip():
             st.warning("Please enter some Python code before requesting a review.")
         else:
-            # A new first submission starts a new debugging session.
-            st.session_state.session_id = tracker.start_session(
-                USER_ID, code.strip().splitlines()[0][:60])
-            st.session_state.hints = {}
-            st.session_state.original_review = review(code)
-            # Old correction belonged to the previous submission.
-            st.session_state.corrected_review = None
+            # The same code sent again (double click, or a click while the first one
+            # was still waiting) must not count its mistakes twice.
+            repeat = code.strip() == st.session_state.get("session_code")
+            if not repeat:
+                # A new first submission starts a new debugging session.
+                st.session_state.session_id = tracker.start_session(
+                    USER_ID, code.strip().splitlines()[0][:60])
+                st.session_state.session_code = code.strip()
+                st.session_state.hints = {}
+                st.session_state.original_review = None
+                # Old correction belonged to the previous submission.
+                st.session_state.corrected_review = None
+            if st.session_state.original_review is None:
+                st.session_state.original_review = safe_review(code)
 
     if st.session_state.original_review is not None:
         original = st.session_state.original_review
@@ -698,11 +746,13 @@ with editor_col:
             if st.button("Resubmit Corrected Code", type="primary"):
                 if not corrected_code.strip():
                     st.warning("Please enter your corrected Python code before resubmitting.")
-                else:
+                elif corrected_code != (st.session_state.corrected_review or {}).get("code"):
                     # Same session, so a repeated mistake is not counted as a new one.
-                    st.session_state.corrected_review = review(corrected_code)
-                    if not st.session_state.corrected_review["issues"]:
-                        st.rerun()  # all fixed: redraw without the correction box
+                    result = safe_review(corrected_code)
+                    if result is not None:
+                        st.session_state.corrected_review = result
+                        if not result["issues"]:
+                            st.rerun()  # all fixed: redraw without the correction box
 
         corrected = st.session_state.corrected_review
 

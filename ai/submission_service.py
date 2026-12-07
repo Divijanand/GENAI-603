@@ -95,7 +95,39 @@ def process_submission(user_id, session_id, user_code, tracker):
         "submission": result,
         "feedback": {"feedback": list(entries.values())},
         "feedback_by_issue": entries,
+        "explained": filtered,
+        "ai_unavailable": bool(selected) and feedback == generate_fallback_feedback(filtered),
     }
+
+
+def refresh_feedback(user_code, submission_details):
+    """
+    Ask for AI feedback again without recording another attempt.
+
+    Args:
+        user_code (str): The code that was submitted.
+        submission_details (dict): Result of process_submission(), updated in place.
+
+    Returns:
+        bool: True if AI feedback arrived this time.
+    """
+
+    explained = submission_details["explained"]
+    feedback = generate_feedback(user_code, explained)
+
+    if feedback == generate_fallback_feedback(explained):
+        return False
+
+    fresh = {(item["rule"], item["symbol"]): item for item in feedback["feedback"]}
+    entries = submission_details["feedback_by_issue"]
+
+    for issue_id, old in entries.items():
+        entries[issue_id] = fresh.get((old["rule"], old["symbol"]), old)
+
+    submission_details["feedback"] = {"feedback": list(entries.values())}
+    submission_details["ai_unavailable"] = False
+
+    return True
 
 
 def request_hint(tracker, issue_id, feedback):
