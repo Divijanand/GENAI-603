@@ -15,6 +15,7 @@ import streamlit as st
 from ai.ai_budget import AILimitReached
 from ai.run_calls import run_calls
 from app.logic_bugs import make_bug
+from app.more_help import show_more_help
 from app.practice import ask_gemini, show_problem
 from app.proof import proof
 
@@ -143,8 +144,7 @@ def show_logic_check(code, tracking=None):
         st.caption("This program is too long for a logic check. Try one function at a time.")
         return
 
-    goal = st.text_input("What should your code do? (optional)",
-                         max_chars=MAX_GOAL_CHARS, key="logic_goal").strip()
+    goal = st.session_state.get("logic_goal", "").strip()  # the box above the editor
 
     # The answer is kept for this exact code and goal, so reruns cost nothing.
     saved = st.session_state.get("logic")
@@ -181,3 +181,5 @@ def show_logic_check(code, tracking=None):
         if wrong and tracking:
             tracking.hint(make_bug(saved["calls"], saved["runs"])["function"])
         st.rerun()
+    if saved["shown"] >= 3:
+        show_more_help("logic", "a logic bug in the program", saved["hints"], "Logic hint")
