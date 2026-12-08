@@ -6,7 +6,7 @@ _STEPS = [
     ("rules", "Python + Ruff", "find syntax and lint errors"),
     ("ai", "AI", "proposes a test of what you meant"),
     ("run", "Your code", "is run to see if it fails"),
-    ("you", "You", "fix it, with up to 3 hints"),
+    ("you", "You", "fix it, one hint at a time"),
     ("done", "Run again", "proves the fix"),
 ]
 
@@ -14,7 +14,7 @@ PIPELINE = ('<ol class="cm-steps">' + "".join(
     f'<li class="cm-{kind}"><b>{who}</b><span>{what}</span></li>'
     for kind, who, what in _STEPS) + "</ol>")
 
-FILE_BAR = '<div class="cm-filebar"><span class="cm-file">main.py</span><span>Python</span></div>'
+FILE_BAR = '<div class="cm-filebar"><span class="cm-file">main.py</span><span>Python · Tab indents</span></div>'
 
 
 def weak_spots(rows):

@@ -116,4 +116,53 @@ if (!window.cmPaint) {
   window.cmPaint = setInterval(
     () => document.querySelectorAll('.stTextArea textarea').forEach(paint), 120);
 }
+
+// A code box: Tab and Shift+Tab indent, Enter keeps the indentation, and
+// Backspace removes one level. Esc and then Tab still moves to the next control.
+if (!window.cmKeys) {
+  window.cmKeys = true;
+  const type = (text) => document.execCommand(text ? 'insertText' : 'delete', false, text);
+
+  document.addEventListener('keydown', (event) => {
+    const box = event.target;
+    if (!box.matches || !box.matches('.stTextArea textarea')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.key === 'Shift') return;
+    const leaving = box.cmLeave;
+    box.cmLeave = event.key === 'Escape';
+
+    const value = box.value, start = box.selectionStart, end = box.selectionEnd;
+    const lineStart = start ? value.lastIndexOf('\n', start - 1) + 1 : 0;
+    const before = value.slice(lineStart, start);
+
+    if (event.key === 'Tab' && !leaving) {
+      event.preventDefault();
+      if (!event.shiftKey && !value.slice(start, end).includes('\n')) {
+        type(' '.repeat(4 - before.length % 4));
+        return;
+      }
+      const found = value.indexOf('\n', Math.max(end - 1, start));
+      const blockEnd = found === -1 ? value.length : found;
+      const block = value.slice(lineStart, blockEnd);
+      const moved = event.shiftKey ? block.replace(/^ {1,4}/gm, '') : block.replace(/^/gm, '    ');
+      if (moved === block) return;
+      box.setSelectionRange(lineStart, blockEnd);
+      type(moved);
+      if (start === end) {
+        const caret = Math.max(lineStart, start + moved.length - block.length);
+        box.setSelectionRange(caret, caret);
+      } else {
+        box.setSelectionRange(lineStart, lineStart + moved.length);
+      }
+    } else if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      const code = before.replace(/#.*$/, '').trimEnd();
+      type('\n' + before.match(/^ */)[0] + (code.endsWith(':') ? '    ' : ''));
+    } else if (event.key === 'Backspace' && start === end && before && !before.trim()) {
+      event.preventDefault();
+      box.setSelectionRange(start - (before.length % 4 || 4), start);
+      type('');
+    }
+  }, true);
+}
 </script>"""

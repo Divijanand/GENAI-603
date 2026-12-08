@@ -36,7 +36,8 @@ from ai.submission_service import (  # noqa: E402
 from app import cloud, invite, panels, style  # noqa: E402
 from app.dashboard import show_dashboard  # noqa: E402
 from app.logic_bugs import Tracking, recheck_all, show_checks  # noqa: E402
-from app.logic_check import show_logic_check  # noqa: E402
+from app.logic_check import MAX_GOAL_CHARS, show_logic_check  # noqa: E402
+from app.more_help import show_more_help  # noqa: E402
 from app.practice import show_practice  # noqa: E402
 from app.proof import proof  # noqa: E402
 from database.repo_sqlite import SqliteRepo  # noqa: E402
@@ -291,6 +292,8 @@ def show_review(result):
                 st.warning("That mistake is no longer open. Resubmit your code to refresh the list.")
             else:
                 st.rerun()
+        if len(shown) >= 3:
+            show_more_help(issue_id, issue["message"], shown)
 
 
 st.set_page_config(page_title="CodeMentor AI", layout="wide")
@@ -318,8 +321,8 @@ LOGIC_EXAMPLE = """def factorial(n):
     return result
 """
 
-EDITOR_HEIGHT = 380
-RESULT_HEIGHT = 540
+EDITOR_HEIGHT = 360
+RESULT_HEIGHT = 590
 
 
 def _page_head(title, subtitle):
@@ -330,6 +333,7 @@ def _load(text):
     """Put an example, or nothing, in the editor and forget the last program."""
     _start_new_review()
     st.session_state.code_input = text
+    st.session_state.logic_goal = ""  # a different program, so a different goal
 
 
 def _start_new_review():
@@ -338,6 +342,7 @@ def _start_new_review():
     st.session_state.original_review = None
     st.session_state.corrected_review = None
     st.session_state.hints = {}
+    st.session_state.extra_hints = {}
     st.session_state.session_code = None
     st.session_state.logic_bugs = {}
     st.session_state.pop("logic", None)
@@ -380,6 +385,7 @@ def first_review(code):
             logging.getLogger(__name__).exception("could not start a session")
             st.session_state.session_id = None
         st.session_state.hints = {}
+        st.session_state.extra_hints = {}
         st.session_state.logic_bugs = {}
         st.session_state.pop("logic", None)
         st.session_state.original_review = None
@@ -425,6 +431,9 @@ with review_tab:
     weak_spots = st.empty()  # filled once this submission has been counted
 
 with editor_col:
+    # Always on the page, so the goal survives errors, hints and resubmits.
+    st.text_input("What should your code do? (optional)", max_chars=MAX_GOAL_CHARS,
+                  placeholder="e.g. find the largest number in a list", key="logic_goal")
     st.html(panels.FILE_BAR)
     code = st.text_area(
         "Your Python code",
