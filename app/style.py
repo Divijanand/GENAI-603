@@ -140,6 +140,11 @@ h3 { font-size: 1rem !important; font-weight: 600 !important; }
 }
 .cm-proof dd.cm-want { color: var(--cm-good); }
 .cm-proof dd.cm-got { color: var(--cm-bad); }
+.cm-proof dd.cm-none { color: var(--cm-muted); }
+.cm-examples { display: grid; gap: 0.5rem; }
+.cm-examples .cm-proof { padding: 0.7rem 1rem; }
+.cm-examples .cm-proof dl { margin-top: 0.4rem; }
+.cm-examples .cm-proof dd { font-size: 1.35rem; }
 
 .cm-progress { font: 400 0.8rem var(--cm-mono); color: var(--cm-muted); margin: 0; }
 .cm-progress b { color: var(--cm-accent); font-weight: 600; }

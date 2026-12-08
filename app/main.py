@@ -35,6 +35,7 @@ from ai.submission_service import (  # noqa: E402
 )
 from app import cloud, invite, panels, style  # noqa: E402
 from app.dashboard import show_dashboard  # noqa: E402
+from app.goal_preview import show_goal_preview  # noqa: E402
 from app.logic_bugs import Tracking, recheck_all, show_checks  # noqa: E402
 from app.logic_check import MAX_GOAL_CHARS, show_logic_check  # noqa: E402
 from app.more_help import show_more_help  # noqa: E402
@@ -466,7 +467,10 @@ with editor_col:
             st.rerun()  # redraw so the buttons match the new result
 
 with result_col, st.container(height=RESULT_HEIGHT, border=False, key="result"):
-    if latest is None:
+    goal = st.session_state.get("logic_goal", "").strip()
+    if latest is None and show_goal_preview(goal, auto=True):
+        pass  # the student's own goal replaces the sample
+    elif latest is None:
         st.html('<p class="cm-note">Some code runs without any error and is still wrong. '
                 "A check like this finds out:</p>")
         st.html(proof("largest([-5, -2, -9])", "-2", "0"))
@@ -474,6 +478,9 @@ with result_col, st.container(height=RESULT_HEIGHT, border=False, key="result"):
                 "The same call is run again to prove it.</p>")
     else:
         show_review(latest)
+        if goal and os.environ.get("GEMINI_API_KEY"):
+            with st.expander("Examples for your goal"):
+                show_goal_preview(goal, auto=False)
 
 if "scroll_to" in st.session_state:
     scroll_to(st.session_state.pop("scroll_to"))
