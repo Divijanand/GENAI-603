@@ -7,6 +7,8 @@ from urllib.parse import quote
 
 import streamlit as st
 
+from app import highlight
+
 # Line numbers for the code boxes, drawn as a background that scrolls with the
 # text. Spacing must match the textarea's 22px line height and 16px top padding.
 _GUTTER_SVG = (
@@ -142,6 +144,47 @@ h3 { font-size: 1rem !important; font-weight: 600 !important; }
 .cm-progress { font: 400 0.8rem var(--cm-mono); color: var(--cm-muted); margin: 0; }
 .cm-progress b { color: var(--cm-accent); font-weight: 600; }
 
+/* The editor reads as a file: a tab strip joined to the text box */
+.cm-filebar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #2a2d33; border: 1px solid var(--cm-line); border-bottom: 0;
+  border-radius: 10px 10px 0 0; padding-right: 0.9rem;
+  font: 500 0.78rem var(--cm-mono); color: var(--cm-muted);
+}
+.cm-filebar .cm-file {
+  background: var(--cm-panel); color: var(--cm-text); padding: 0.5rem 1rem;
+  border-radius: 9px 0 0 0; border-top: 2px solid var(--cm-accent);
+}
+[data-testid="stElementContainer"]:has(.cm-filebar) { margin-bottom: -1rem; }
+.st-key-code_input :is([data-testid="stTextAreaRootElement"], [data-baseweb="textarea"]) {
+  border-radius: 0 0 10px 10px;
+}
+
+/* How a review works, one cell per actor */
+.cm-steps {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem;
+  list-style: none; margin: 0 0 0.25rem !important; padding: 0 !important;
+}
+.cm-steps li {
+  margin: 0 !important; padding: 0.55rem 0.75rem; background: var(--cm-panel);
+  border-radius: 8px; border-top: 2px solid var(--cm-step);
+}
+.cm-steps b { display: block; font: 600 0.8rem var(--cm-mono); color: var(--cm-step); }
+.cm-steps span { display: block; font-size: 0.8rem; line-height: 1.35; color: var(--cm-muted); }
+.cm-rules { --cm-step: #6cb6ff; }
+.cm-ai { --cm-step: #c792ea; }
+.cm-run { --cm-step: var(--cm-bad); }
+.cm-you { --cm-step: var(--cm-accent); }
+.cm-done { --cm-step: var(--cm-good); }
+
+/* Mistake types so far */
+.cm-spots { background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 10px; padding: 0.8rem 1.1rem; }
+.cm-spots h4 { font: 600 0.85rem var(--cm-mono); margin: 0 0 0.5rem; padding: 0; }
+.cm-spot { display: grid; grid-template-columns: 8rem 1fr 2rem; align-items: center; gap: 0.75rem; font: 400 0.8rem/1.7 var(--cm-mono); color: var(--cm-muted); }
+.cm-spot i { height: 7px; background: var(--cm-line); border-radius: 4px; overflow: hidden; }
+.cm-spot em { display: block; height: 100%; background: var(--cm-accent); }
+.cm-spot b { text-align: right; color: var(--cm-text); font-weight: 600; }
+
 /* Dashboard numbers */
 [data-testid="stMetric"] { padding: 0.5rem 0; }
 [data-testid="stMetricLabel"] p { font: 400 0.8rem var(--cm-mono); color: var(--cm-muted); }
@@ -153,6 +196,7 @@ h3 { font-size: 1rem !important; font-weight: 600 !important; }
   :is(.st-key-workbench, .st-key-practice_bench) [data-testid="stColumn"] { min-width: 100% !important; flex: 1 1 100% !important; }
 }
 @media (max-width: 720px) {
+  .cm-steps { grid-template-columns: 1fr 1fr; }
   [data-testid="stTabs"] :is([data-baseweb="tab-list"], [role="tablist"]) {
     position: relative; top: auto; left: auto; width: 100%; height: 2.75rem; margin: 0 0 1rem;
   }
@@ -180,8 +224,9 @@ _TOPBAR = '<div class="cm-topbar"><span class="cm-brand">codementor</span></div>
 
 
 def apply():
-    st.html(_CSS)
+    st.html(_CSS + highlight.CSS)
     st.html(_NO_SPELLCHECK, unsafe_allow_javascript=True)
+    st.html(highlight.SCRIPT, unsafe_allow_javascript=True)
 
 
 def topbar():

@@ -33,7 +33,7 @@ from ai.submission_service import (  # noqa: E402
     refresh_feedback,
     request_session_hint,
 )
-from app import cloud, invite, style  # noqa: E402
+from app import cloud, invite, panels, style  # noqa: E402
 from app.dashboard import show_dashboard  # noqa: E402
 from app.logic_bugs import Tracking, recheck_all, show_checks  # noqa: E402
 from app.logic_check import show_logic_check  # noqa: E402
@@ -318,7 +318,7 @@ LOGIC_EXAMPLE = """def factorial(n):
     return result
 """
 
-EDITOR_HEIGHT = 440
+EDITOR_HEIGHT = 380
 RESULT_HEIGHT = 540
 
 
@@ -363,6 +363,7 @@ def show_progress():
     note = (f"<b>{fixed}</b> of <b>{total}</b> tracked mistakes fixed" if total
             else "Nothing tracked yet")
     st.html(f'<p class="cm-progress">{note}</p>')
+    weak_spots.html(panels.weak_spots(stats["top"]))
 
 
 def first_review(code):
@@ -418,10 +419,13 @@ style.topbar()
 review_tab, practice_tab, dashboard_tab = st.tabs(["Review", "Practice", "My Mistakes"])
 
 with review_tab:
+    st.html(panels.PIPELINE)
     with st.container(key="workbench"):
         editor_col, result_col = st.columns([1.15, 1], gap="medium")
+    weak_spots = st.empty()  # filled once this submission has been counted
 
 with editor_col:
+    st.html(panels.FILE_BAR)
     code = st.text_area(
         "Your Python code",
         height=EDITOR_HEIGHT,
