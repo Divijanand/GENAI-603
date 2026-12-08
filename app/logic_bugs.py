@@ -33,9 +33,11 @@ def recheck(bug, code):
     except Exception:  # code that cannot be run is not proof of a fix
         runs = []
     failed = [r for r in runs if not r["ok"]]
+    # Report the call the student saw fail, not just the first one that was saved.
+    shown = sorted(runs, key=lambda r: not bug["message"].startswith(f"{r['call']} should"))
     return {"message": bug["message"],
             "fixed": len(runs) == len(bug["calls"]) and not failed,
-            "run": failed[0] if failed else (runs[0] if runs else None)}
+            "run": failed[0] if failed else (shown[0] if shown else None)}
 
 
 def recheck_all(code):
